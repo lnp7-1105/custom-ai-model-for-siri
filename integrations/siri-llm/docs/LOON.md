@@ -9,20 +9,13 @@
 
 ## 快速配置
 
-在插件参数页设置主对话模型、生图模型和 API Key。视觉识别、写作模型及联网搜索等高级项排列在常用项之后，并以「高级设置」标识。Loon 插件参数没有可折叠分组。视觉和写作默认跟随主模型，单独选择服务商或填写模型后使用独立配置。搜索通过 Tavily 检索，结果由主模型整理。
+打开 **iOS 设置 → 千问 → 反馈与申诉 → 模型**，选择对话服务商，填写 API Key 和模型名，测试连接后保存。使用中转时，填写中转地址、接口格式和模型名。
 
-| 参数 | 说明 |
-| --- | --- |
-| `Provider`、`ChatModel`、`APIKey` | 对话服务商、模型名称和 API Key；模型名留空使用默认模型 |
-| `ImageProvider`、`ImageModel`、`ImageAPIKey` | 生图服务商、模型和可选独立 Key；默认关闭，选择 `same` 可跟随对话服务商 |
-| `VisionProvider`、`VisionModel`、`VisionAPIKey` | 高级设置中的视觉模型配置，留空跟随主模型 |
-| `ComposeProvider`、`ComposeModel`、`ComposeAPIKey` | 高级设置中的写作模型配置，留空跟随主模型 |
-| `SearchProvider`、`SearchKey` | 高级设置中的 Tavily 搜索；整理结果始终使用主模型 |
-| `RelayURL`、`RelayFormat` | 使用中转时填写地址和接口格式，模型名填在 `ChatModel` |
-| `EnableChat`、`EnableCompose`、`EnableVision`、`EnableAccount` | 高级设置中的功能接管开关，`1` 开启，`0` 交回千问 |
-| `Timeout`、`Policy`、`LogLevel` | 高级设置中的等待时间、策略组和日志等级 |
+- 生图默认关闭，在「绘图」中选择服务商和模型即可开启。
+- 识图、写作和搜索结果整理默认跟随主对话。打开「自定义其他功能模型」可分别设置，关闭后隐藏独立选项并保留选择。识图模型需要支持图片输入。
+- 联网搜索默认关闭。在「联网搜索」中选择 Tavily 并填写 Tavily API Key 即可启用。
 
-模型名是服务商 API 中的模型 ID，需要与 Key 和 API 地址匹配。生图、识图和写作可以单独填写 Key，同服务商留空则复用主 Key。`ImageProvider` 默认为 `off`，搜索默认为关闭。更多提示词与网页设置页说明见[完整使用说明](USAGE.md)。
+同一服务商共用密钥和地址。旧版仅填在插件参数里的配置不会自动转存，更新后请在网页重新填写并保存。已在网页保存的设置会保留。
 
 ## 常见问题
 

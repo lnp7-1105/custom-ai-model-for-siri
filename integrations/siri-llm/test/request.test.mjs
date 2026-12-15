@@ -560,12 +560,13 @@ test("独立写作服务商失败时，错误说明显示写作模型而不是�
 	t.after(() => up.close());
 	surge.reset();
 	const args = relayArgs(up, {
-		__LoonNative: "1",
+		CustomFeatureModels: "1",
+		ComposeCustomModel: "1",
 		Provider: "grok",
 		GrokKey: "main-key",
 		ComposeProvider: "relay",
 		ComposeModel: "compose-model",
-		ComposeAPIKey: "compose-key",
+		RelayKey: "compose-key",
 	});
 	const { json } = await trigger({ args, body: writeAsk("写一封信") });
 	assert.match(json.body, /服务商：中转 · compose-model/);

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ARGUMENTS, LOON_ARGUMENTS } from "../src/arguments.mjs";
+
 import { bundleOptions } from "../bundle-options.mjs";
 import { ENTRY_PATH, IMAGE_HOST, OAUTH_HOST, PATTERNS, SIRI_HOST } from "../src/constants.mjs";
 import { renderLoon, renderModule, renderQuanX, renderStash } from "../src/module.mjs";
@@ -14,7 +14,6 @@ const options = { version: "1.2.3", date: "2026-11-05 03:12:00", scriptBase: BAS
 const files = { Surge: renderModule(options), Loon: renderLoon(options), "Quantumult X": renderQuanX(options), Stash: renderStash(options) };
 const HOSTS = [SIRI_HOST, OAUTH_HOST, IMAGE_HOST];
 const HOOKS = ["request", "account", "image", "web"];
-const names = ARGUMENTS.map(({ name }) => name);
 const lines = text => text.split("\n");
 
 /** 取一个 [段] 里的非空行 */
@@ -49,7 +48,7 @@ test("四个文件：没有 emoji、制表符、回车、行尾空格，结尾�
 	}
 });
 
-test("Loon：元信息的顺序和写法同用户的 .lpx（#!key=value，等号两边没有空格），三段按 [Argument] [Script] [MitM] 排", () => {
+test("Loon：元信息的顺序和写法同用户的 .lpx（#!key=value，等号两边没有空格），只保留脚本与 MITM", () => {
 	const header = lines(files.Loon).filter(line => line.startsWith("#!"));
 	assert.deepEqual(
 		header.map(line => /^#!([a-z_]+)=\S/.exec(line)?.[1]),
@@ -60,43 +59,8 @@ test("Loon：元信息的顺序和写法同用户的 .lpx（#!key=value，等号
 	assert.ok(header.includes("#!system=ios"));
 	assert.ok(header.includes("#!loon_version=3.5.1(978)"));
 	assert.ok(header.includes("#!date=2026-11-05 03:12:00"));
-	assert.deepEqual(lines(files.Loon).filter(line => /^\[.*\]$/.test(line)), ["[Argument]", "[Script]", "[MitM]"]);
+	assert.deepEqual(lines(files.Loon).filter(line => /^\[.*\]$/.test(line)), ["[Script]", "[MitM]"]);
 	assert.ok(!files.Loon.includes("[Panel]"), "Loon 没有能显示脚本内容的面板");
-});
-
-test("Loon [Argument]：显示基础模型设置和高级设置；默认值、下拉项、标题与说明格式正确", () => {
-	const declared = section(files.Loon, "[Argument]").map(line => {
-		const match = /^(\w+) = (?:input,"([^"]*)"|select,("[^"]*"(?:,"[^"]*")*)),tag=([^,]+)(?:,desc=([^,]+))?$/.exec(line);
-		assert.ok(match, `格式不对：${line}`);
-		return { name: match[1], input: match[2], select: match[3]?.split(",").map(item => item.slice(1, -1)), tag: match[4], desc: match[5] };
-	});
-	assert.deepEqual(
-		declared.map(item => item.name),
-		LOON_ARGUMENTS.map(({ name }) => name),
-	);
-	for (const [index, item] of declared.entries()) {
-		const { value, options: choices, desc } = LOON_ARGUMENTS[index];
-		if (choices) {
-			assert.ok(choices.includes(value), `${item.name} 的默认值要在选项里`);
-			assert.equal(item.select[0], value, `${item.name} 的第一项是默认值`);
-			assert.deepEqual([...item.select].sort(), [...choices].sort(), `${item.name} 的选项`);
-		} else {
-			assert.equal(item.input, value, `${item.name} 的默认值`);
-			assert.ok(!/"/.test(value));
-		}
-		assert.equal(item.tag, desc[0].replaceAll(",", "，"), "标题取说明的第一行");
-		assert.ok(!/[├└]/.test(item.desc ?? ""), "说明里不留树形符号");
-	}
-	assert.deepEqual(
-		declared.filter(item => item.select).map(item => item.name),
-		["Provider", "ImageProvider", "RelayFormat", "VisionProvider", "ComposeProvider", "SearchProvider", "EnableChat", "EnableCompose", "EnableVision", "EnableAccount", "LogLevel"],
-	);
-	assert.ok(declared.some(item => item.name === "ChatModel") && declared.some(item => item.name === "APIKey"), "基础区包含对话模型和 API Key");
-	assert.ok(declared.some(item => item.name === "ComposeModel") && declared.some(item => item.name === "VisionModel"), "高级设置包含可选的专用模型");
-	for (const name of ["VisionProvider", "ComposeProvider", "SearchProvider", "RelayURL", "RelayFormat", "Timeout", "Policy", "LogLevel"]) {
-		assert.equal(LOON_ARGUMENTS.find(item => item.name === name).desc[0].startsWith("[高级设置]"), true, `${name} 属于高级设置组`);
-	}
-	assert.ok(!/(?:^|\n)\w+ = (?:switch|number)/.test(files.Loon), "开关用 1 / 0 的下拉，值保持文字，和 Surge 一致");
 });
 
 test("Loon [Script]：旧语法 http-request <正则> script-path=…，参数顺序同用户的 .lpx；超时、读请求体、二进制和 Surge 一致", () => {
@@ -104,7 +68,7 @@ test("Loon [Script]：旧语法 http-request <正则> script-path=…，参数�
 	assert.equal(scripts.length, HOOKS.length);
 	const tags = new Set();
 	for (const [index, line] of scripts.entries()) {
-		const match = /^http-request (\S+) script-path=(\S+), (requires-body=true, )?(binary-body-mode=true, )?timeout=(\d+), tag=([^,]+), argument=\{([\w,]+)\}$/.exec(line);
+		const match = /^http-request (\S+) script-path=(\S+), (requires-body=true, )?(binary-body-mode=true, )?timeout=(\d+), tag=([^,]+)$/.exec(line);
 		assert.ok(match, `格式不对：${line}`);
 		const name = HOOKS[index];
 		const hook = surgeHook(name);
@@ -115,7 +79,7 @@ test("Loon [Script]：旧语法 http-request <正则> script-path=…，参数�
 		assert.equal(Boolean(match[4]), hook.binary, `${name} 二进制`);
 		assert.equal(Number(match[5]), hook.timeout, `${name} 超时`);
 		tags.add(match[6]);
-		assert.deepEqual(match[7].split(","), name === "image" ? ["LogLevel"] : names, `${name} 拿到的参数`);
+		assert.ok(!line.includes("argument="));
 	}
 	assert.equal(tags.size, HOOKS.length, "每条的标签不重复");
 });
@@ -252,9 +216,9 @@ test("脚本路径：不给网址前缀就是文件名；前缀末尾有斜杠�
 	}
 });
 
-test("说明：Loon 提到原生插件参数，Stash 提到磁贴；都不再说 Surge 的面板", () => {
+test("说明：Loon 提到网页入口，Stash 提到磁贴；都不再说 Surge 的面板", () => {
 	const desc = text => lines(text).find(line => line.startsWith("#!desc") || line.startsWith("desc:"));
-	assert.ok(desc(files.Loon).includes("插件参数") && desc(files.Loon).includes("高级设置"));
+	assert.ok(desc(files.Loon).includes("iOS 设置 > 千问 > 反馈与申诉"));
 	assert.ok(desc(files.Stash).includes("磁贴") && desc(files.Stash).includes("iOS 设置 > 千问 > 反馈与申诉"));
 	for (const app of ["Loon", "Stash"]) assert.ok(!files[app].includes("Surge"), `${app} 的文件里不该出现 Surge`);
 });

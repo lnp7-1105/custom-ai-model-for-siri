@@ -3,7 +3,7 @@ import { ARGUMENTS } from "./arguments.mjs";
 import { cachedBalance, getBalance, supportsBalance } from "./balance.mjs";
 import { bytesToBase64 } from "./bytes.mjs";
 import { DEFAULT_COMPOSE_PROMPT } from "./compose.mjs";
-import { TIMEOUT, defaultSystemPrompt, maskKey, resolveConfig, resolveImageConfig, resolveSearchModelConfig, resolveVisionConfig } from "./config.mjs";
+import { TIMEOUT, defaultSystemPrompt, maskKey, resolveComposeConfig, resolveConfig, resolveImageConfig, resolveSearchModelConfig, resolveVisionConfig } from "./config.mjs";
 import { USER_AGENT } from "./constants.mjs";
 import { CUSTOM_FIELDS, FORMATS, MAX_CUSTOM, TEMPLATES, customName, parseIds, parseProviderId } from "./custom.mjs";
 import { describeFeatures } from "./features.mjs";
@@ -74,6 +74,7 @@ function summarize(cfg, image) {
 		...(cfg.ok ? {} : { error: plain(cfg.error) }),
 		label: cfg.label,
 		model: cfg.model,
+		compose: cfg.composeConfig ? (cfg.composeConfig.ok ? { ok: true, label: cfg.composeConfig.label, model: cfg.composeConfig.model } : { ok: false, error: plain(cfg.composeConfig.error) }) : null,
 		vision: cfg.visionConfig ? (cfg.visionConfig.ok ? { ok: true, capable: cfg.visionConfig.vision, label: cfg.visionConfig.label, model: cfg.visionConfig.model, ...(!cfg.visionConfig.vision && { error: "所选模型不支持图片输入。" }) } : { ok: false, error: plain(cfg.visionConfig.error) }) : null,
 		search: cfg.search ? { ok: cfg.search.ok, provider: cfg.search.provider, label: cfg.search.modelConfig?.label, model: cfg.search.modelConfig?.model, error: cfg.search.error ? plain(cfg.search.error) : undefined } : null,
 		image: image === null ? null : image.ok ? { ok: true, label: image.label, model: image.model } : { ok: false, error: plain(image.error) },
@@ -102,6 +103,7 @@ export function buildView() {
 	}
 	// 别名和大小写规范成面板里下拉选项的写法
 	values.Provider = resolveProviderName(args.Provider || DEFAULT_PROVIDER) ?? values.Provider;
+	if (values.ComposeProvider !== "same") values.ComposeProvider = resolveProviderName(args.ComposeProvider) ?? values.ComposeProvider;
 	if (values.VisionProvider !== "same") values.VisionProvider = resolveProviderName(args.VisionProvider || "same") ?? values.VisionProvider;
 	if (values.SearchModelProvider !== "same") values.SearchModelProvider = resolveProviderName(args.SearchModelProvider || "same") ?? values.SearchModelProvider;
 	const imageProvider = args.ImageProvider ?? values.ImageProvider;
@@ -197,6 +199,7 @@ function withPlaceholderModels(args) {
 	if (image && !imageDefault && !args.ImageModel) patch.ImageModel = "-";
 	const vision = (args.VisionProvider || "same") === "same" ? chat : resolveProviderName(args.VisionProvider);
 	placeholderProviderModel(vision, args.VisionModel);
+	placeholderProviderModel((args.ComposeProvider || "same") === "same" ? chat : resolveProviderName(args.ComposeProvider), args.ComposeModel);
 	const searchModel = (args.SearchModelProvider || "same") === "same" ? chat : resolveProviderName(args.SearchModelProvider);
 	placeholderProviderModel(searchModel, args.SearchModel);
 	return { ...args, ...patch };
@@ -244,8 +247,8 @@ async function models({ values, target }) {
 		if (!image.ok) return { ok: false, error: plain(image.error) };
 		// 画图接口是 OpenAI 风格的，列模型也用 OpenAI 的写法
 		source = { ...image, format: "openai", ...(args.Policy && { policy: args.Policy }) };
-	} else if (target === "vision") {
-		source = resolveVisionConfig(args);
+	} else if (target === "vision" || target === "compose") {
+		source = target === "compose" ? resolveComposeConfig(args) : resolveVisionConfig(args);
 		if (!source.ok) return { ok: false, error: plain(source.error) };
 	} else if (target === "search") {
 		source = resolveSearchModelConfig(args);

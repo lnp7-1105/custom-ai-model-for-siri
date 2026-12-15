@@ -21,8 +21,7 @@ export function client(boot) {
 	const app = document.getElementById("app");
 	const layer = document.getElementById("layer");
 	const tool = boot.app || "Surge";
-	/** 面板之外的另一份配置：Surge 的模块参数、Loon 的插件参数；Stash 和 Quantumult X 没有，退回内置默认值 */
-	const source = { Surge: { name: "模块参数", reset: "改用 Surge 模块参数里填的值" }, Loon: { name: "插件参数", reset: "改用 Loon 插件参数里填的值" } }[tool] || { name: "默认值", reset: "恢复成默认值" };
+	const source = { Surge: { name: "模块参数", reset: "改用 Surge 模块参数里填的值" } }[tool] || { name: "默认值", reset: "恢复成默认值" };
 
 	/** 服务端的最新数据（设置、服务商清单、接管项、统计、请求记录、运行状态） */
 	let view = null;
@@ -140,13 +139,14 @@ export function client(boot) {
 	const imageProvider = () => providers(val).find(item => item.id === val("ImageProvider")) || null;
 	const customFeatureModels = () => val("CustomFeatureModels") === "1";
 	const visionProvider = () => !customFeatureModels() || val("VisionCustomModel") !== "1" || val("VisionProvider") === "same" ? provider() : pickProvider(val, "VisionProvider");
+	const composeProvider = () => !customFeatureModels() || val("ComposeCustomModel") !== "1" || val("ComposeProvider") === "same" ? provider() : pickProvider(val, "ComposeProvider");
 	const searchModelProvider = () => !customFeatureModels() || val("SearchCustomModel") !== "1" || val("SearchModelProvider") === "same" ? provider() : pickProvider(val, "SearchModelProvider");
-	const credentialOwner = id => ["Provider", "ImageProvider", "VisionProvider", "SearchModelProvider"].find(name => {
-		const selected = name === "Provider" ? provider() : name === "ImageProvider" ? imageProvider() : name === "VisionProvider" ? visionProvider() : searchModelProvider();
+	const credentialOwner = id => ["Provider", "ImageProvider", "VisionProvider", "ComposeProvider", "SearchModelProvider"].find(name => {
+		const selected = name === "Provider" ? provider() : name === "ImageProvider" ? imageProvider() : name === "VisionProvider" ? visionProvider() : name === "ComposeProvider" ? composeProvider() : searchModelProvider();
 		return selected?.id === id;
 	});
 	const relayOwner = () => {
-		const matches = [["chat", provider()], ["image", imageProvider()], ["vision", visionProvider()], ["search", searchModelProvider()]];
+		const matches = [["chat", provider()], ["image", imageProvider()], ["vision", visionProvider()], ["compose", composeProvider()], ["search", searchModelProvider()]];
 		return matches.find(([, item]) => item?.id === "relay")?.[0];
 	};
 	const keyName = item => item.arg + "Key";
@@ -542,7 +542,7 @@ export function client(boot) {
 		card(
 			{ title: "其他功能模型", hint: "默认跟随主对话模型。" },
 			list([row(grow(label("自定义其他功能模型")), switchControl(customFeatureModels(), "自定义其他功能模型", next => { edit("CustomFeatureModels", next ? "1" : "0"); renderPage(); }))]),
-			foot(customFeatureModels() ? "可在识图和联网搜索中分别开启独立模型。" : "关闭时，识图和搜索结果整理都使用主对话模型。"),
+			foot(customFeatureModels() ? "可分别设置识图、写作和搜索结果整理模型。" : "关闭时，识图、写作和搜索结果整理都使用主对话模型。"),
 		);
 
 	const testCard = () =>
@@ -575,21 +575,27 @@ export function client(boot) {
 		return group("绘图", rows, item ? "同一服务商的密钥和地址只需配置一次；和对话用同一服务商时共用密钥。对话模型需要支持工具调用，才能自己决定要不要画图。\n图片要小于 9 MB。" : "选一家，就能让 Siri 画图。", "Siri 对话里让它画图时用。");
 	};
 
-	const visionCard = () => {
-		const item = visionProvider();
-		const chat = provider();
-		const custom = customFeatureModels() && val("VisionCustomModel") === "1";
-		const rows = customFeatureModels() ? [row(grow(label("单独选择识图模型")), switchControl(custom, "单独选择识图模型", next => { edit("VisionCustomModel", next ? "1" : "0"); renderOne("vision"); }))] : [];
-		if (custom) rows.push(selectRow({ title: "服务商", name: "VisionProvider", options: providerOptions("VisionProvider", [{ value: "same", label: "和对话模型相同" }]), after: renderPage }));
+	const featureModelCard = target => {
+		if (!customFeatureModels()) return null;
+		const vision = target === "vision";
+		const prefix = vision ? "Vision" : "Compose";
+		const title = vision ? "识图模型" : "写作模型";
+		const item = vision ? visionProvider() : composeProvider();
+		const flag = prefix + "CustomModel";
+		const field = prefix + "Provider";
+		const custom = val(flag) === "1";
+		const toggle = "单独选择" + title;
+		const rows = [row(grow(label(toggle)), switchControl(custom, toggle, next => { edit(flag, next ? "1" : "0"); renderPage(); }))];
+		if (custom) rows.push(selectRow({ title: "服务商", name: field, options: providerOptions(field, [{ value: "same", label: "和对话模型相同" }]), after: renderPage }));
 		if (custom && item && !item.missing) {
-			const inheritedModel = item.id === chat.id ? (val(modelName(item)) || item.model) : item.custom ? val(fieldName(item.cid, "Model")) : item.model;
-			rows.push(textRow({ title: "识图模型", name: "VisionModel", placeholder: inheritedModel || "必填", after: linkButton("选择", () => pickModel("vision")) }));
-			if (credentialOwner(item.id) === "VisionProvider") rows.push(secretRow("服务商密钥", item), clearKeyRow(item, "vision"));
-			rows.push(...relayRows("vision"));
+			const inheritedModel = val(modelName(item)) || item.model;
+			rows.push(textRow({ title, name: prefix + "Model", placeholder: inheritedModel || "必填", after: linkButton("选择", () => pickModel(target)) }));
+			if (credentialOwner(item.id) === field) rows.push(secretRow("服务商密钥", item), clearKeyRow(item, target));
+			rows.push(...relayRows(target));
 		}
-		const summary = view.config.vision;
-		const note = summary?.ok ? (summary.capable ? `当前使用 ${summary.label} · ${summary.model}。` : `${summary.label} · ${summary.model} 不支持图片输入，请换一个视觉模型。`) : summary?.error || "选择支持图片输入的模型。";
-		return group("视觉识别模型", rows, note, custom ? "自定义时沿用所选服务商的密钥和地址；关闭独立选择后跟随主对话模型。" : customFeatureModels() ? "开启独立选择后可指定模型；否则跟随主对话模型。" : "跟随主对话模型。");
+		const summary = view.config[target];
+		const note = summary?.error || (summary?.ok ? `当前使用 ${summary.label} · ${summary.model}。` : "");
+		return group(vision ? "视觉识别模型" : title, rows, note, custom ? "沿用所选服务商的密钥和地址。" : "跟随主对话模型。");
 	};
 
 	const searchCard = () => {
@@ -799,13 +805,13 @@ export function client(boot) {
 	/** 页面 → 里面的卡片（id 就是 renderOne 用的名字） */
 	const PAGES = [
 		{ id: "overview", label: "概览", glyph: "home", cards: ["hero", "stats", "takeover", "history"] },
-		{ id: "models", label: "模型", glyph: "cpu", cards: ["model", "image", "feature-models", "vision", "search", "test"] },
+		{ id: "models", label: "模型", glyph: "cpu", cards: ["model", "image", "feature-models", "vision", "compose", "search", "test"] },
 		{ id: "prompts", label: "提示词", glyph: "text", cards: ["prompt:SystemPrompt", "prompt:ComposePrompt", "prompt:VisionPrompt"] },
 		{ id: "features", label: "接管", glyph: "toggle", cards: ["intro", "feature:vision", "feature:compose", "feature:chat", "feature:account"] },
 		{ id: "settings", label: "设置", glyph: "sliders", cards: ["look", "general", "maintenance", "about"] },
 	];
 
-	const BUILDERS = { hero: heroCard, stats: statsCard, takeover: takeoverCard, history: historyCard, model: modelCard, "feature-models": featureModelsCard, vision: visionCard, search: searchCard, test: testCard, image: imageCard, intro: introCard, look: lookCard, general: generalCard, maintenance: maintenanceCard, about: aboutCard };
+	const BUILDERS = { hero: heroCard, stats: statsCard, takeover: takeoverCard, history: historyCard, model: modelCard, "feature-models": featureModelsCard, vision: () => featureModelCard("vision"), compose: () => featureModelCard("compose"), search: searchCard, test: testCard, image: imageCard, intro: introCard, look: lookCard, general: generalCard, maintenance: maintenanceCard, about: aboutCard };
 
 	/** 按 id 生成一张卡片 */
 	const build = id => {
@@ -1051,7 +1057,7 @@ export function client(boot) {
 	 * 选对话模型时，名字看起来不是对话的（嵌入、语音、画图……）默认藏起来，列表最后有一行可以展开。
 	 */
 	async function pickModel(target) {
-		const name = target === "image" ? "ImageModel" : target === "vision" ? "VisionModel" : target === "search" ? "SearchModel" : modelName(provider());
+		const name = target === "image" ? "ImageModel" : target === "compose" ? "ComposeModel" : target === "vision" ? "VisionModel" : target === "search" ? "SearchModel" : modelName(provider());
 		const sheet = { target, query: "", models: [], hidden: [], showAll: false };
 		ui.sheet = sheet;
 		const items = h("div", { class: "list boxed" });
@@ -1085,7 +1091,7 @@ export function client(boot) {
 								onclick: () => {
 									edit(name, id);
 									closeSheet();
-									renderOne(target === "image" ? "image" : target === "vision" ? "vision" : target === "search" ? "search" : "model");
+									renderOne(target === "chat" ? "model" : target);
 								},
 							},
 							id,

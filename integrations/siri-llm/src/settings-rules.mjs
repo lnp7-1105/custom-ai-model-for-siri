@@ -170,6 +170,7 @@ RULES.ComposeAPIKey = secret("写作 API Key");
 RULES.SearchModel = model("搜索模型名称");
 RULES.SearchKey = secret("Tavily API Key");
 RULES.VisionCustomModel = toggle;
+RULES.ComposeCustomModel = toggle;
 RULES.SearchCustomModel = toggle;
 RULES.CustomFeatureModels = toggle;
 // 视觉智能提示词也一样

@@ -47,6 +47,7 @@ export const ARGUMENTS = [
 	{ name: "VisionModel", value: "", desc: ["[高级设置] 识图模型", "留空跟随对话模型；单独选择服务商时留空使用其默认模型。"] },
 	{ name: "VisionAPIKey", value: "", desc: ["[高级设置] 识图 API 密钥", "与对话使用同一服务商时留空即可复用主密钥。"] },
 	{ name: "CustomFeatureModels", value: "0", options: ON_OFF, desc: ["[模型] 自定义其他功能模型", "旧版网页设置兼容项。"] },
+	{ name: "ComposeCustomModel", value: "0", options: ON_OFF, desc: ["[写作工具] 自定义写作模型", "开启后可单独选择写作模型。"] },
 	{ name: "VisionCustomModel", value: "0", options: ON_OFF, desc: ["[视觉智能] 自定义识图模型", "旧版网页设置兼容项。"] },
 	{ name: "SearchCustomModel", value: "0", options: ON_OFF, desc: ["[联网搜索] 自定义整理模型", "旧版网页设置兼容项。"] },
 	{ name: "SearchModelProvider", value: "same", options: ["same", ...Object.keys(PROVIDERS)], desc: ["[联网搜索] 整理模型服务商", "旧版网页设置兼容项。"] },
@@ -73,12 +74,3 @@ export const ARGUMENTS = [
 	{ name: "EnableAccount", value: "1", options: ON_OFF, desc: ["[高级设置] 自定义账号名", "1 开启，0 显示千问原来的账号。"] },
 	{ name: "LogLevel", value: "WARN", options: ["OFF", "ERROR", "WARN", "INFO", "DEBUG", "ALL"], desc: ["[高级设置] 日志等级", "OFF: 关闭；ERROR: 只记录错误；WARN: 警告及以上（默认）。", "INFO: 信息及以上；DEBUG: 调试；ALL: 全部。"] },
 ];
-
-/** Loon 原生页按基础配置和高级配置分组。 */
-const LOON_VISIBLE_NAMES = new Set([
-	"Provider", "ChatModel", "APIKey", "ImageProvider", "ImageModel", "ImageAPIKey",
-	"VisionProvider", "VisionModel", "VisionAPIKey", "ComposeProvider", "ComposeModel", "ComposeAPIKey",
-	"SearchProvider", "SearchKey", "RelayURL", "RelayFormat", "MaxTokens", "Timeout", "Policy",
-	"EnableChat", "EnableCompose", "EnableVision", "EnableAccount", "LogLevel",
-]);
-export const LOON_ARGUMENTS = ARGUMENTS.filter(({ name }) => LOON_VISIBLE_NAMES.has(name));

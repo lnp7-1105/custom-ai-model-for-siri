@@ -156,10 +156,21 @@ test("Loon：$argument 是对象（值可以是数字），请求走通；本地
 	assert.equal(loon.notifications[0].subtitle, "请求格式看不懂，已交给千问");
 });
 
-test("Loon：配置没填好时，提示去 Loon 的插件参数补", async () => {
+test("Loon：网页配置可独立生效，旧插件参数不会覆盖网页模型", async t => {
+	const up = await startUpstream((_, res) => reply(res, openaiReply("网页配置生效")));
+	t.after(() => up.close());
+	const loon = createLoon();
+	saveSettings(loon, relaySettings(up));
+	for (const argument of [undefined, { Provider: "claude", APIKey: "", ChatModel: "old" }]) {
+		const out = await run(loon, "SiriLLM.request.js", { body: ask, argument });
+		assert.equal(joinDeltas(parseFrames(out.response.body)).json.content, "网页配置生效");
+	}
+});
+
+test("Loon：配置没填好时，提示去网页设置", async () => {
 	const loon = createLoon();
 	const out = await run(loon, "SiriLLM.request.js", { body: ask, argument: { Provider: "claude", ClaudeKey: "" } });
-	assert.equal(joinDeltas(parseFrames(out.response.body)).json.content, "还没配置好\n原因：Claude 的密钥（ClaudeKey）没填。\n处理：请在 Loon 的插件参数里补上。");
+	assert.equal(joinDeltas(parseFrames(out.response.body)).json.content, "还没配置好\n原因：Claude 的密钥（ClaudeKey）没填。\n处理：请在设置面板里补上（iOS 设置 > 千问 > 反馈与申诉）。");
 });
 
 /** 走一遍设置面板：入口 → 保存一项 → 恢复，返回恢复之后的存储和状态 */

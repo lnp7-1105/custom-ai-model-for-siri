@@ -1,4 +1,4 @@
-import { ARGUMENTS, LOON_ARGUMENTS } from "./arguments.mjs";
+import { ARGUMENTS } from "./arguments.mjs";
 import { ENTRY_PATH, IMAGE_HOST, OAUTH_HOST, PATTERNS, SIRI_HOST } from "./constants.mjs";
 
 const NAME = "Siri 大模型";
@@ -66,19 +66,6 @@ export function renderModule({ version, date, scriptBase = "" }) {
 	].join("\n");
 }
 
-/** Loon 的参数标题和说明里不能有英文逗号 */
-const loonText = text => text.replaceAll(",", "，");
-
-/** 说明的每一行去掉树形符号，接成一句：行尾没有标点的，下一行前面补「；」 */
-const loonNote = lines => lines.map(line => line.replace(/^\s*[├└]\s*/, "")).reduce((text, line) => text + (text && !/[。！？；]$/.test(text) ? "；" : "") + line, "");
-
-/** 一条 Loon 插件参数：只能选几个值的做成下拉（第一个是默认值），其余是输入框；标题取说明的第一行 */
-function loonArgument({ name, value, options, desc }) {
-	const control = options ? `select,${[value, ...options.filter(option => option !== value)].map(option => `"${option}"`).join(",")}` : `input,"${value}"`;
-	const note = loonNote(desc.slice(1));
-	return `${name} = ${control},tag=${loonText(desc[0])}${note ? `,desc=${loonText(note)}` : ""}`;
-}
-
 /**
  * 生成 Loon 插件（.lpx）的文本。没有面板：Loon 没有能显示脚本内容的面板。
  * @param {{date:string,scriptBase?:string}} options date 是 YYYY-MM-DD HH:mm:ss；scriptBase 同 renderModule
@@ -86,14 +73,13 @@ function loonArgument({ name, value, options, desc }) {
  */
 export function renderLoon({ date, scriptBase = "" }) {
 	const at = scriptUrl(scriptBase);
-	const names = ARGUMENTS.map(({ name }) => name);
-	const scripts = HOOKS.map(({ name, pattern, body, binary, timeout, logOnly, tag }) => {
-		const options = [`script-path=${at(name)}`, ...(body ? ["requires-body=true"] : []), ...(binary ? ["binary-body-mode=true"] : []), `timeout=${timeout}`, `tag=${tag}`, `argument={${logOnly ? "LogLevel" : names.join(",")}}`];
+	const scripts = HOOKS.map(({ name, pattern, body, binary, timeout, tag }) => {
+		const options = [`script-path=${at(name)}`, ...(body ? ["requires-body=true"] : []), ...(binary ? ["binary-body-mode=true"] : []), `timeout=${timeout}`, `tag=${tag}`];
 		return `http-request ${pattern} ${options.join(", ")}`;
 	});
 	return [
 		`#!name=${NAME}`,
-		`#!desc=${WHAT}${MODELS}主对话和生图在插件参数中设置；视觉、写作与搜索配置归在「高级设置」。网页入口可查看状态和运行记录。`,
+		`#!desc=${WHAT}${MODELS}请从 iOS 设置 > 千问 > 反馈与申诉打开网页，配置模型和密钥。`,
 		`#!author=${AUTHOR}`,
 		"#!tag=AI",
 		"#!system=ios",
@@ -101,9 +87,6 @@ export function renderLoon({ date, scriptBase = "" }) {
 		`#!homepage=${HOMEPAGE}`,
 		`#!icon=${ICON}`,
 		`#!date=${date}`,
-		"",
-		"[Argument]",
-		...LOON_ARGUMENTS.map(loonArgument),
 		"",
 		"[Script]",
 		...scripts,

@@ -540,18 +540,20 @@ test("识图和搜索整理默认跟随对话模型；打开自定义开关后�
 	panel.go("模型");
 	assert.equal(panel.switchOf("自定义其他功能模型").getAttribute("aria-checked"), "false");
 	assert.deepEqual(panel.labels("其他功能模型"), ["自定义其他功能模型"]);
-	assert.deepEqual(panel.labels("视觉识别模型"), []);
+	assert.ok(!panel.titles().includes("视觉识别模型") && !panel.titles().includes("写作模型"));
 	assert.deepEqual(panel.labels("联网搜索"), ["搜索服务", "Tavily API Key"]);
 	panel.switchOf("自定义其他功能模型").click();
 	assert.deepEqual(panel.labels("视觉识别模型"), ["单独选择识图模型"]);
 	assert.deepEqual(panel.labels("联网搜索"), ["单独选择搜索整理模型", "搜索服务", "Tavily API Key"]);
+	panel.switchOf("单独选择写作模型").click();
+	assert.deepEqual(panel.labels("写作模型"), ["单独选择写作模型", "服务商", "写作模型"]);
 	panel.switchOf("单独选择识图模型").click();
 	assert.deepEqual(panel.labels("视觉识别模型"), ["单独选择识图模型", "服务商", "识图模型"]);
 
 	panel.switchOf("单独选择搜索整理模型").click();
 	assert.deepEqual(panel.labels("联网搜索"), ["单独选择搜索整理模型", "整理模型服务商", "整理模型", "搜索服务", "Tavily API Key"]);
 	panel.switchOf("自定义其他功能模型").click();
-	assert.deepEqual(panel.labels("视觉识别模型"), []);
+	assert.ok(!panel.titles().includes("视觉识别模型") && !panel.titles().includes("写作模型"));
 	assert.deepEqual(panel.labels("联网搜索"), ["搜索服务", "Tavily API Key"], "总开关关闭后隐藏各功能的自定义项");
 });
 
@@ -892,7 +894,7 @@ test("换页：草稿不会丢，标题和高亮的标签跟着变；只画当�
 	panel.go("模型");
 	assert.equal(panel.page(), "模型");
 	assert.equal(panel.app.querySelector("h1").textContent, "模型");
-	assert.deepEqual(panel.titles(), ["对话模型", "绘图", "其他功能模型", "视觉识别模型", "联网搜索", "测试连接"]);
+	assert.deepEqual(panel.titles(), ["对话模型", "绘图", "其他功能模型", "联网搜索", "测试连接"]);
 	assert.equal(panel.barCount(), "1 项未保存", "草稿还在");
 	assert.equal(panel.tabNames().length, 5);
 

@@ -136,6 +136,21 @@ test("state：version 没打包时是空字符串（面板显示「开发版」�
 	assert.equal((await api("state")).version, "");
 });
 
+test("网页保存独立写作模型，关闭总开关后恢复主模型并保留选择", async () => {
+	fresh({});
+	const view = await api("save", { set: {
+		Provider: "grok", GrokKey: "test-grok", GrokModel: "chat-v1",
+		CustomFeatureModels: "1", ComposeCustomModel: "1", ComposeProvider: "claude",
+		ClaudeKey: "test-claude", ComposeModel: "writer-v2",
+	} });
+	assert.equal(view.config.compose.model, "writer-v2");
+	assert.equal(resolveConfig(loadArgs()).composeConfig.model, "writer-v2");
+	assert.equal(view.config.vision.model, "chat-v1");
+	const off = await api("save", { set: { CustomFeatureModels: "0" } });
+	assert.equal(off.config.compose.model, "chat-v1");
+	assert.equal(off.values.ComposeModel, "writer-v2");
+});
+
 test("save：写入后立刻生效；多次保存合并；返回最新的面板信息；已保存的密钥不会被返回", async () => {
 	fresh({ Provider: "grok", GrokKey: "module-grok-key-123456" });
 	let view = await api("save", { set: { Provider: "claude", ClaudeKey: "sk-ant-secret-0123456789", ClaudeModel: "claude-opus-5-5", SystemPrompt: '你是"小助手"\n回答要短' } });

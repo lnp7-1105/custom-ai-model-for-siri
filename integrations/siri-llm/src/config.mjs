@@ -193,6 +193,18 @@ export function resolveSearchModelConfig(args) {
 	return base.ok ? { ...base, model: modelOverride || base.model } : base;
 }
 
+export function resolveComposeConfig(args) {
+	if (args.__LoonNative === "1") return resolveFeatureModel(args, "ComposeProvider", "ComposeModel", "ComposeAPIKey", "composePrompt");
+	if (args.CustomFeatureModels !== "1" || args.ComposeCustomModel !== "1") return resolveMainModel(args);
+	const selected = args.ComposeProvider || "same";
+	return resolveMainModel({
+		...args,
+		Provider: selected === "same" ? args.Provider : selected,
+		ChatModel: args.ComposeModel || "",
+		APIKey: "",
+	});
+}
+
 function resolveMainModel(args) {
 	const name = resolveProviderName(args.Provider || DEFAULT_PROVIDER);
 	if (!name) return { ok: false, error: `Provider 填得不对（${args.Provider}）。` };
@@ -308,7 +320,7 @@ export function resolveConfig(args) {
 		composePrompt: text("ComposePrompt") || DEFAULT_COMPOSE_PROMPT,
 		visionPrompt: text("VisionPrompt") || DEFAULT_VISION_PROMPT,
 		visionConfig,
-		composeConfig: args.__LoonNative === "1" ? resolveFeatureModel(args, "ComposeProvider", "ComposeModel", "ComposeAPIKey", "composePrompt") : base,
+		composeConfig: resolveComposeConfig(args),
 		search,
 		searchModelConfig,
 		image,

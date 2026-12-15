@@ -1,6 +1,5 @@
 import { parseArgument } from "./config.mjs";
 import { parseCustomName, parseIds } from "./custom.mjs";
-import { LOON_ARGUMENTS } from "./arguments.mjs";
 import { PROVIDERS, resolveProviderName } from "./providers.mjs";
 import { $app, Storage } from "./deps.mjs";
 
@@ -28,43 +27,38 @@ export function readSettings() {
 export const loadArgs = () => {
 	const saved = readSettings();
 	const moduleArgs = parseArgument(globalThis.$argument);
-	const args = { ...moduleArgs, ...saved };
-	if ($app === "Loon") {
-		for (const { name } of LOON_ARGUMENTS) {
-			if (Object.hasOwn(moduleArgs, name)) args[name] = moduleArgs[name];
+	// 旧订阅仍可能传入通用模型和密钥。先按原服务商归位，再应用网页设置。
+	if ($app === "Loon" && Object.hasOwn(moduleArgs, "ChatModel")) {
+		const preset = PROVIDERS[resolveProviderName(moduleArgs.Provider)];
+		if (preset) {
+			if (moduleArgs.APIKey) moduleArgs[`${preset.arg}Key`] = moduleArgs.APIKey;
+			if (moduleArgs.ChatModel) moduleArgs[`${preset.arg}Model`] = moduleArgs.ChatModel;
 		}
-		if (Object.hasOwn(moduleArgs, "APIKey") && Object.hasOwn(moduleArgs, "ChatModel")) args.__LoonNative = "1";
-		if (args.__LoonNative === "1") {
-			const setCredential = (providerValue, key) => {
-				const provider = resolveProviderName(providerValue);
-				const preset = provider && PROVIDERS[provider];
-				if (preset) args[`${preset.arg}Key`] = key;
-			};
-			const chatProvider = resolveProviderName(args.Provider);
-			const chatPreset = chatProvider && PROVIDERS[chatProvider];
-			if (chatPreset) {
-				args[`${chatPreset.arg}Key`] = args.APIKey ?? "";
-				if (chatPreset.arg === "Relay") args.RelayModel = args.ChatModel ?? "";
-				else args[`${chatPreset.arg}Model`] = args.ChatModel ?? "";
+		delete moduleArgs.APIKey;
+		delete moduleArgs.ChatModel;
+		if (moduleArgs.ImageProvider === "same") moduleArgs.ImageProvider = moduleArgs.Provider;
+		if (!Object.keys(saved).length) moduleArgs.__LoonNative = "1";
+		else {
+			for (const field of ["Vision", "Compose", "Image"]) {
+				const selected = moduleArgs[field + "Provider"];
+				const feature = selected && selected !== "same" ? PROVIDERS[resolveProviderName(selected)] : preset;
+				const key = moduleArgs[field + "APIKey"];
+				if (feature && feature !== preset && key) moduleArgs[feature.arg + "Key"] ||= key;
+				delete moduleArgs[field + "APIKey"];
 			}
-			const featureProvider = field => args[field] === "same" || !args[field] ? args.Provider : args[field];
-			const mainProvider = resolveProviderName(args.Provider);
-			const featureKey = (provider, key) => key || (resolveProviderName(provider) === mainProvider ? args.APIKey : "");
-			setCredential(featureProvider("VisionProvider"), featureKey(featureProvider("VisionProvider"), args.VisionAPIKey));
-			setCredential(featureProvider("ComposeProvider"), featureKey(featureProvider("ComposeProvider"), args.ComposeAPIKey));
-			const imageProvider = args.ImageProvider === "same" ? args.Provider : args.ImageProvider;
-			setCredential(imageProvider, featureKey(imageProvider, args.ImageAPIKey));
 		}
 	}
+	const args = { ...moduleArgs, ...saved };
 	const hasCustomFeatureMaster = args.CustomFeatureModels !== undefined;
 	for (const [flag, provider, model, fallback] of [
+		["ComposeCustomModel", "ComposeProvider", "ComposeModel", "same"],
 		["VisionCustomModel", "VisionProvider", "VisionModel", "same"],
 		["SearchCustomModel", "SearchModelProvider", "SearchModel", "same"],
 	]) {
 		if (!Object.hasOwn(saved, flag) && ((args[provider] && args[provider] !== fallback) || args[model])) args[flag] = "1";
 	}
-	const legacyCustom = saved.VisionCustomModel === "1" || saved.SearchCustomModel === "1"
-		|| !hasCustomFeatureMaster && (args.VisionCustomModel === "1" || args.SearchCustomModel === "1");
+	const legacyCustom = saved.ComposeCustomModel === "1" || saved.VisionCustomModel === "1" || saved.SearchCustomModel === "1"
+		|| !hasCustomFeatureMaster && (args.ComposeCustomModel === "1" || args.VisionCustomModel === "1" || args.SearchCustomModel === "1");
 	if (!Object.hasOwn(saved, "CustomFeatureModels") && legacyCustom) args.CustomFeatureModels = "1";
 	return args;
 };

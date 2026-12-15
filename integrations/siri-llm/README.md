@@ -2,7 +2,7 @@
 
 此目录是独立维护的 Loon 插件，基于 [githubdulong/Script 的 BabyBackup/siri-llm](https://github.com/githubdulong/Script/tree/master/BabyBackup/siri-llm) 1.6.0。保留原作者 baby 的版权和 [MIT License](LICENSE)。
 
-功能包括 Siri 对话、画图、写作工具、视觉识别、设置页账号名和网页设置页。支持 Grok、Claude、GPT、Gemini、DeepSeek、OpenAI 兼容中转及自定义服务商。设置和使用方式见 [Loon 使用说明](docs/LOON.md)。
+功能包括 Siri 对话、画图、写作工具、视觉识别、设置页账号名和网页设置页。支持 Grok、Claude、GPT、Gemini、DeepSeek、OpenAI 兼容中转及自定义服务商。从 iOS 设置 → 千问 → 反馈与申诉进入网页配置模型和密钥。详情见 [Loon 使用说明](docs/LOON.md)。
 
 ## 安装前提
 
