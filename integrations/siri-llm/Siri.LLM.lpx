@@ -1,27 +1,44 @@
 #!name=Siri 大模型
-#!desc=把 Siri 的通用问答和画图改成用你自己的大模型，支持联网搜索、视觉模型单独选择，并接管写作工具和视觉智能。支持 Grok / Claude / GPT / Gemini / DeepSeek 和 OpenAI 兼容中转，设置面板里还能添加自己的服务商。模型、密钥和服务地址请在网页设置页按功能配置：iOS 设置 > 千问 > 反馈与申诉。插件参数只保留功能开关和通用项。
+#!desc=把 Siri 的通用问答和画图改成用你自己的大模型，支持联网搜索、视觉模型单独选择，并接管写作工具和视觉智能。支持 Grok / Claude / GPT / Gemini / DeepSeek 和 OpenAI 兼容中转，设置面板里还能添加自己的服务商。主对话和生图在插件参数中设置；视觉、写作与搜索配置归在「高级设置」。网页入口可查看状态和运行记录。
 #!author=baby
 #!tag=AI
 #!system=ios
 #!loon_version=3.5.1(978)
 #!homepage=https://github.com/lnp7-1105/custom-ai-model-for-siri
 #!icon=https://raw.githubusercontent.com/githubdulong/Script/master/BabyBackup/icons/siri-llm.png
-#!date=2026-12-15 07:34:03
+#!date=2026-12-15 08:27:13
 
 [Argument]
-Timeout = input,"60",tag=[通用] 最多等多少秒,desc=要等模型写完才会显示，画图更慢。范围 10 到 110，默认 60。
-Policy = input,"",tag=[通用] 请求模型时走哪个策略,desc=留空按你的规则自动选。连不上时，填你的代理策略组名称。
-EnableChat = select,"1","0",tag=[接管] Siri 对话,desc=1: 用你的模型回答（默认）；0: 原样交给千问
-EnableCompose = select,"1","0",tag=[接管] 写作工具里的「撰写」,desc=1: 用你的模型来写（默认）；0: 原样交给千问
-EnableVision = select,"1","0",tag=[接管] 视觉智能（相机识图）,desc=1: 用你的模型识图（默认），模型必须能识图；0: 原样交给千问
-EnableAccount = select,"1","0",tag=[接管] 设置页里的账号名,desc=1: 显示「模型名 · 余额」（默认）；0: 显示千问原来的账号
-LogLevel = select,"WARN","OFF","ERROR","INFO","DEBUG","ALL",tag=[调试] 日志等级,desc=OFF: 关闭；ERROR: 只记录错误；WARN: 警告及以上（默认）；INFO: 信息及以上；DEBUG: 调试；ALL: 全部
+Provider = select,"grok","claude","openai","gemini","deepseek","relay",tag=[对话] 现在用哪一家,desc=grok: Grok（xAI）；claude: Claude（Anthropic）；openai: GPT（OpenAI）；gemini: Gemini（Google）；deepseek: DeepSeek；relay: 普通中转（OpenAI 兼容）；想换一家，只改这一项。
+ChatModel = input,"",tag=[对话] 模型名称,desc=留空使用服务商默认模型；自定义中转时填写该接口提供的模型名。
+APIKey = input,"",tag=[对话] API 密钥,desc=填写所选服务商的开发者 API Key。中转可留空。
+ImageProvider = select,"off","same","grok","openai","gemini","relay",tag=[生图] 图片生成服务商,desc=off: 不启用；same: 使用对话服务商的生图接口；也可选 Grok、GPT、Gemini 或中转。
+ImageModel = input,"",tag=[生图] 图片模型,desc=留空使用默认生图模型。中转生图时必填。
+ImageAPIKey = input,"",tag=[生图] API 密钥,desc=与对话使用同一服务商时留空即可复用主密钥。
+RelayURL = input,"",tag=[高级设置] 中转地址,desc=写到 /v1 为止，例如 https://example.com/v1。只写域名时会自动补上 /v1。
+RelayFormat = select,"openai","anthropic",tag=[高级设置] 中转接口格式,desc=openai: OpenAI 格式（绝大多数中转）；anthropic: Claude 格式。不确定就保持 openai。
+VisionProvider = select,"same","grok","claude","openai","gemini","deepseek","relay",tag=[高级设置] 识图服务商,desc=留空或 same 跟随对话；也可选其他已配置密钥的服务商。
+VisionModel = input,"",tag=[高级设置] 识图模型,desc=留空跟随对话模型；单独选择服务商时留空使用其默认模型。
+VisionAPIKey = input,"",tag=[高级设置] 识图 API 密钥,desc=与对话使用同一服务商时留空即可复用主密钥。
+ComposeProvider = select,"same","grok","claude","openai","gemini","deepseek","relay",tag=[高级设置] 写作服务商,desc=留空或 same 跟随对话；也可选其他已配置密钥的服务商。
+ComposeModel = input,"",tag=[高级设置] 写作模型,desc=同主服务商时留空跟随对话模型；单独选择服务商时留空使用其默认模型。
+ComposeAPIKey = input,"",tag=[高级设置] 写作 API 密钥,desc=与对话使用同一服务商时留空即可复用主密钥。
+SearchProvider = select,"off","tavily",tag=[高级设置] 联网搜索,desc=选 tavily 后填写 Tavily Key；搜索结果默认由主对话模型整理。
+SearchKey = input,"",tag=[高级设置] Tavily API Key,desc=在 Tavily 控制台创建。
+MaxTokens = input,"",tag=[高级设置] 回答长度上限,desc=留空由服务商决定（Claude 默认 4096）。
+Timeout = input,"60",tag=[高级设置] 最多等待秒数,desc=范围 10 到 110，默认 60。
+Policy = input,"",tag=[高级设置] 请求策略,desc=留空按你的规则自动选。连不上时填代理策略组名称。
+EnableChat = select,"1","0",tag=[高级设置] 接管 Siri 对话,desc=1 开启，0 原样交给千问。
+EnableCompose = select,"1","0",tag=[高级设置] 接管写作工具,desc=1 开启，0 原样交给千问。
+EnableVision = select,"1","0",tag=[高级设置] 接管视觉智能,desc=1 开启，0 原样交给千问。
+EnableAccount = select,"1","0",tag=[高级设置] 自定义账号名,desc=1 开启，0 显示千问原来的账号。
+LogLevel = select,"WARN","OFF","ERROR","INFO","DEBUG","ALL",tag=[高级设置] 日志等级,desc=OFF: 关闭；ERROR: 只记录错误；WARN: 警告及以上（默认）。INFO: 信息及以上；DEBUG: 调试；ALL: 全部。
 
 [Script]
-http-request ^https:\/\/prod-yabuli\.qianwen\.com\/v1\/sessions\/responses(?:\?.*)?$ script-path=SiriLLM.request.js, requires-body=true, timeout=120, tag=Siri 对话, argument={Provider,GrokKey,GrokModel,ClaudeKey,ClaudeModel,OpenAIKey,OpenAIModel,GeminiKey,GeminiModel,DeepSeekKey,DeepSeekModel,RelayURL,RelayKey,RelayModel,RelayFormat,CustomFeatureModels,VisionProvider,VisionModel,VisionCustomModel,SearchModelProvider,SearchModel,SearchCustomModel,SearchProvider,SearchKey,ImageProvider,ImageModel,SystemPrompt,ComposePrompt,VisionPrompt,MaxTokens,Timeout,Policy,AccountText,EnableChat,EnableCompose,EnableVision,EnableAccount,LogLevel}
-http-request ^https:\/\/oauth2-open\.qianwen\.com\/gateway\/oauth2\/me(?:\?.*)?$ script-path=SiriLLM.account.js, timeout=30, tag=账号名, argument={Provider,GrokKey,GrokModel,ClaudeKey,ClaudeModel,OpenAIKey,OpenAIModel,GeminiKey,GeminiModel,DeepSeekKey,DeepSeekModel,RelayURL,RelayKey,RelayModel,RelayFormat,CustomFeatureModels,VisionProvider,VisionModel,VisionCustomModel,SearchModelProvider,SearchModel,SearchCustomModel,SearchProvider,SearchKey,ImageProvider,ImageModel,SystemPrompt,ComposePrompt,VisionPrompt,MaxTokens,Timeout,Policy,AccountText,EnableChat,EnableCompose,EnableVision,EnableAccount,LogLevel}
-http-request ^https:\/\/yabuli-sh-prod\.oss-cn-shanghai\.aliyuncs\.com\/yabuli\/image-generation\/prod\/final\/siri-llm\/[0-9a-f]+\.(?:png|jpg|webp)(?:\?.*)?$ script-path=SiriLLM.image.js, binary-body-mode=true, timeout=30, tag=本地图片, argument={LogLevel}
-http-request ^https:\/\/oauth2-open\.qianwen\.com(?:\/gateway\/oauth\/banned(?:\?.*)?|\/siri-llm\/.*)$ script-path=SiriLLM.web.js, requires-body=true, timeout=70, tag=设置面板, argument={Provider,GrokKey,GrokModel,ClaudeKey,ClaudeModel,OpenAIKey,OpenAIModel,GeminiKey,GeminiModel,DeepSeekKey,DeepSeekModel,RelayURL,RelayKey,RelayModel,RelayFormat,CustomFeatureModels,VisionProvider,VisionModel,VisionCustomModel,SearchModelProvider,SearchModel,SearchCustomModel,SearchProvider,SearchKey,ImageProvider,ImageModel,SystemPrompt,ComposePrompt,VisionPrompt,MaxTokens,Timeout,Policy,AccountText,EnableChat,EnableCompose,EnableVision,EnableAccount,LogLevel}
+http-request ^https:\/\/prod-yabuli\.qianwen\.com\/v1\/sessions\/responses(?:\?.*)?$ script-path=https://raw.githubusercontent.com/lnp7-1105/custom-ai-model-for-siri/main/integrations/siri-llm/dist/SiriLLM.request.js, requires-body=true, timeout=120, tag=Siri 对话, argument={Provider,ChatModel,APIKey,ImageProvider,ImageModel,ImageAPIKey,GrokKey,GrokModel,ClaudeKey,ClaudeModel,OpenAIKey,OpenAIModel,GeminiKey,GeminiModel,DeepSeekKey,DeepSeekModel,RelayURL,RelayKey,RelayModel,RelayFormat,VisionProvider,VisionModel,VisionAPIKey,CustomFeatureModels,VisionCustomModel,SearchCustomModel,SearchModelProvider,SearchModel,ComposeProvider,ComposeModel,ComposeAPIKey,SearchProvider,SearchKey,SystemPrompt,ComposePrompt,VisionPrompt,MaxTokens,Timeout,Policy,AccountText,EnableChat,EnableCompose,EnableVision,EnableAccount,LogLevel}
+http-request ^https:\/\/oauth2-open\.qianwen\.com\/gateway\/oauth2\/me(?:\?.*)?$ script-path=https://raw.githubusercontent.com/lnp7-1105/custom-ai-model-for-siri/main/integrations/siri-llm/dist/SiriLLM.account.js, timeout=30, tag=账号名, argument={Provider,ChatModel,APIKey,ImageProvider,ImageModel,ImageAPIKey,GrokKey,GrokModel,ClaudeKey,ClaudeModel,OpenAIKey,OpenAIModel,GeminiKey,GeminiModel,DeepSeekKey,DeepSeekModel,RelayURL,RelayKey,RelayModel,RelayFormat,VisionProvider,VisionModel,VisionAPIKey,CustomFeatureModels,VisionCustomModel,SearchCustomModel,SearchModelProvider,SearchModel,ComposeProvider,ComposeModel,ComposeAPIKey,SearchProvider,SearchKey,SystemPrompt,ComposePrompt,VisionPrompt,MaxTokens,Timeout,Policy,AccountText,EnableChat,EnableCompose,EnableVision,EnableAccount,LogLevel}
+http-request ^https:\/\/yabuli-sh-prod\.oss-cn-shanghai\.aliyuncs\.com\/yabuli\/image-generation\/prod\/final\/siri-llm\/[0-9a-f]+\.(?:png|jpg|webp)(?:\?.*)?$ script-path=https://raw.githubusercontent.com/lnp7-1105/custom-ai-model-for-siri/main/integrations/siri-llm/dist/SiriLLM.image.js, binary-body-mode=true, timeout=30, tag=本地图片, argument={LogLevel}
+http-request ^https:\/\/oauth2-open\.qianwen\.com(?:\/gateway\/oauth\/banned(?:\?.*)?|\/siri-llm\/.*)$ script-path=https://raw.githubusercontent.com/lnp7-1105/custom-ai-model-for-siri/main/integrations/siri-llm/dist/SiriLLM.web.js, requires-body=true, timeout=70, tag=设置面板, argument={Provider,ChatModel,APIKey,ImageProvider,ImageModel,ImageAPIKey,GrokKey,GrokModel,ClaudeKey,ClaudeModel,OpenAIKey,OpenAIModel,GeminiKey,GeminiModel,DeepSeekKey,DeepSeekModel,RelayURL,RelayKey,RelayModel,RelayFormat,VisionProvider,VisionModel,VisionAPIKey,CustomFeatureModels,VisionCustomModel,SearchCustomModel,SearchModelProvider,SearchModel,ComposeProvider,ComposeModel,ComposeAPIKey,SearchProvider,SearchKey,SystemPrompt,ComposePrompt,VisionPrompt,MaxTokens,Timeout,Policy,AccountText,EnableChat,EnableCompose,EnableVision,EnableAccount,LogLevel}
 
 [MitM]
 hostname = prod-yabuli.qianwen.com, oauth2-open.qianwen.com, yabuli-sh-prod.oss-cn-shanghai.aliyuncs.com

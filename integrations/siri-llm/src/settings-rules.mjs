@@ -93,6 +93,12 @@ const RULES = {
 		const name = resolveProviderName(value);
 		return name || parseProviderId(value) ? ok(name || value) : fail(`不认识的视觉服务商：${value}`);
 	},
+	ComposeProvider: raw => {
+		const value = raw.trim().toLowerCase();
+		if (!value || value === "same") return ok(value || "same");
+		const name = resolveProviderName(value);
+		return name ? ok(name) : fail(`不认识的写作服务商：${value}`);
+	},
 	SearchModelProvider: raw => {
 		const value = raw.trim().toLowerCase();
 		if (!value || value === "same") return ok(value || "same");
@@ -115,7 +121,9 @@ const RULES = {
 		return ["openai", "anthropic", "claude"].includes(text) ? ok(text === "openai" ? "openai" : "anthropic") : fail("接口格式只能选 OpenAI 或 Claude。");
 	},
 	ImageProvider: raw => {
-		if (!raw.trim()) return ok("");
+		const value = raw.trim().toLowerCase();
+		if (!value) return ok("");
+		if (value === "off" || value === "same") return ok(value);
 		const name = resolveProviderName(raw);
 		return name && (IMAGE_PROVIDERS.includes(name) || parseProviderId(name)) ? ok(name) : fail(`绘图只支持：${IMAGE_PROVIDERS.join("、")}，或者 OpenAI 兼容格式的自定义服务商。`);
 	},
@@ -153,6 +161,12 @@ RULES.ComposePrompt = raw => {
 	return out.error ? fail(out.error.replace("系统提示词", "创作提示词")) : out;
 };
 RULES.VisionModel = model("视觉模型名称");
+RULES.ChatModel = model("对话模型名称");
+RULES.ComposeModel = model("写作模型名称");
+RULES.APIKey = secret("API Key");
+RULES.ImageAPIKey = secret("生图 API Key");
+RULES.VisionAPIKey = secret("视觉 API Key");
+RULES.ComposeAPIKey = secret("写作 API Key");
 RULES.SearchModel = model("搜索模型名称");
 RULES.SearchKey = secret("Tavily API Key");
 RULES.VisionCustomModel = toggle;

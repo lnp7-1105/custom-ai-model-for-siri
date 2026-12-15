@@ -9,19 +9,20 @@
 
 ## 快速配置
 
-插件参数页只保留功能开关和少量通用项。请从 iOS 设置 > 千问 > 反馈与申诉打开网页设置页，在「模型」页按功能选择服务商、模型并填写 API 密钥。服务商凭据按服务商共用，不必为每个功能重复填写。
+在插件参数页设置主对话模型、生图模型和 API Key。视觉识别、写作模型及联网搜索归在「高级设置」分组。视觉和写作默认跟随主模型，单独填写模型或密钥后才独立使用。搜索通过 Tavily 检索，结果由主模型整理。
 
 | 参数 | 说明 |
 | --- | --- |
-| `EnableChat` | 接管 Siri 对话，`1` 开启，`0` 交回千问 |
-| `EnableCompose` | 接管写作工具里的「撰写」 |
-| `EnableVision` | 接管视觉识别，所选模型必须支持图片输入 |
-| `EnableAccount` | 设置页里显示自定义账号名 |
-| `Timeout` | 请求等待时间，范围 10 到 110 秒 |
-| `Policy` | 请求模型时使用的 Loon 策略组名称，留空则由规则选择 |
-| `LogLevel` | 日志等级，默认 `WARN` |
+| `Provider`、`ChatModel`、`APIKey` | 对话服务商、模型名称和 API Key；模型名留空使用默认模型 |
+| `ImageProvider`、`ImageModel`、`ImageAPIKey` | 生图服务商、模型和可选独立 Key；默认关闭，选择 `same` 可跟随对话服务商 |
+| `VisionProvider`、`VisionModel`、`VisionAPIKey` | 高级设置中的视觉模型配置，留空跟随主模型 |
+| `ComposeProvider`、`ComposeModel`、`ComposeAPIKey` | 高级设置中的写作模型配置，留空跟随主模型 |
+| `SearchProvider`、`SearchKey` | 高级设置中的 Tavily 搜索；整理结果始终使用主模型 |
+| `RelayURL`、`RelayFormat` | 使用中转时填写地址和接口格式，模型名填在 `ChatModel` |
+| `EnableChat`、`EnableCompose`、`EnableVision`、`EnableAccount` | 高级设置中的功能接管开关，`1` 开启，`0` 交回千问 |
+| `Timeout`、`Policy`、`LogLevel` | 高级设置中的等待时间、策略组和日志等级 |
 
-模型页按功能提供配置。识图和搜索整理默认跟随对话模型。打开「自定义其他功能模型」后，才会显示各功能的单独选择开关。绘图单独选择图片生成服务。相同服务商的密钥和地址只需填写一次，可供多个功能共用。联网搜索的 Tavily 密钥也在模型页配置。更多自定义服务商、提示词和功能开关见[完整使用说明](USAGE.md)。
+模型名是服务商 API 中的模型 ID，需要与 Key 和 API 地址匹配。生图、识图和写作可以单独填写 Key，同服务商留空则复用主 Key。更多提示词与网页设置页说明见[完整使用说明](USAGE.md)。
 
 ## 常见问题
 

@@ -114,13 +114,15 @@ async function drawImage(cfg, messages, call, replyText, left) {
  * @returns {Promise<{ok:boolean,kind:"text",text:string,refinements:string[],error?:string}>} 本次结果；失败时 text 是给用户看的说明
  */
 async function compose(cfg, messages, started) {
-	const input = cfg.vision ? messages : stripImages(messages);
+	const composeConfig = cfg.composeConfig ?? cfg;
+	if (!composeConfig.ok) return { ...failure(composeConfig, composeConfig.error), refinements: BLANK_REFINEMENTS };
+	const input = composeConfig.vision ? messages : stripImages(messages);
 	try {
-		const reply = await callModel(cfg, input, { system: composeSystem(cfg.composePrompt), timeout: secondsLeft(started, cfg.timeout) });
+		const reply = await callModel(composeConfig, input, { system: composeSystem(cfg.composePrompt), timeout: secondsLeft(started, cfg.timeout) });
 		const { body, refinements } = splitCompose(reply.text);
-		return body ? { ok: true, kind: "text", text: body, refinements } : { ...failure(cfg, "模型没有返回内容。"), refinements: BLANK_REFINEMENTS };
+		return body ? { ok: true, kind: "text", text: body, refinements } : { ...failure(composeConfig, "模型没有返回内容。"), refinements: BLANK_REFINEMENTS };
 	} catch (error) {
-		return { ...failure(cfg, reasonOf(error)), refinements: BLANK_REFINEMENTS };
+		return { ...failure(composeConfig, reasonOf(error)), refinements: BLANK_REFINEMENTS };
 	}
 }
 

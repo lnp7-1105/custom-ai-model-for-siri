@@ -555,6 +555,23 @@ test("创作请求出错（上游报错 / 没配好 / 模型没写内容）：�
 	assert.deepEqual([state().ok ?? 0, state().fail, state().last.feature, state().last.ok], [0, 3, "compose", false]);
 });
 
+test("独立写作服务商失败时，错误说明显示写作模型而不是主对话模型", async t => {
+	const up = await startUpstream((_, res) => reply(res, { error: { message: "写作服务不可用" } }, 503));
+	t.after(() => up.close());
+	surge.reset();
+	const args = relayArgs(up, {
+		__LoonNative: "1",
+		Provider: "grok",
+		GrokKey: "main-key",
+		ComposeProvider: "relay",
+		ComposeModel: "compose-model",
+		ComposeAPIKey: "compose-key",
+	});
+	const { json } = await trigger({ args, body: writeAsk("写一封信") });
+	assert.match(json.body, /服务商：中转 · compose-model/);
+	assert.match(json.body, /上游返回 503：写作服务不可用/);
+});
+
 test("创作请求的追问：之前的回答是我们返回过的 JSON 时，还原成正文再发给模型，模型看到的是自然的对话", async t => {
 	const up = await startUpstream((_, res) => reply(res, openaiReply("改短的版本\n@@@\n甲\n乙\n丙")));
 	t.after(() => up.close());

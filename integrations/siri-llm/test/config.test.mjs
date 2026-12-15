@@ -262,3 +262,50 @@ test("识图和搜索整理模型默认跟随对话；打开单独选择后才�
 	const masterOff = resolveConfig({ Provider: "deepseek", DeepSeekKey: "ds-key", DeepSeekModel: "deepseek-flash", CustomFeatureModels: "0", VisionCustomModel: "1", VisionProvider: "gemini", VisionModel: "ignored", SearchProvider: "tavily", SearchKey: "tv-key", SearchCustomModel: "1", SearchModelProvider: "gemini", SearchModel: "ignored" });
 	assert.deepEqual([masterOff.visionConfig.provider, masterOff.visionConfig.model, masterOff.search.modelConfig.provider, masterOff.search.modelConfig.model], ["deepseek", "deepseek-flash", "deepseek", "deepseek-flash"]);
 });
+
+test("Loon 原生模型参数：主模型、生图、识图和写作配置各自生效；搜索整理跟随主模型", () => {
+	const cfg = resolveConfig({
+		__LoonNative: "1",
+		Provider: "openai",
+		ChatModel: "chat-v2",
+		APIKey: "chat-key",
+		ImageProvider: "same",
+		ImageModel: "image-v2",
+		ImageAPIKey: "image-key",
+		VisionProvider: "same",
+		VisionModel: "vision-v2",
+		VisionAPIKey: "vision-key",
+		ComposeProvider: "same",
+		ComposeModel: "compose-v2",
+		ComposeAPIKey: "compose-key",
+		SearchProvider: "tavily",
+		SearchKey: "search-key",
+		OpenAIKey: "stale-web-key",
+	});
+	assert.deepEqual([cfg.ok, cfg.model, cfg.key], [true, "chat-v2", "chat-key"]);
+	assert.deepEqual([cfg.image.provider, cfg.image.model, cfg.image.key], ["openai", "image-v2", "image-key"]);
+	assert.deepEqual([cfg.visionConfig.provider, cfg.visionConfig.model, cfg.visionConfig.key], ["openai", "vision-v2", "vision-key"]);
+	assert.deepEqual([cfg.composeConfig.provider, cfg.composeConfig.model, cfg.composeConfig.key], ["openai", "compose-v2", "compose-key"]);
+	assert.deepEqual([cfg.search.modelConfig.provider, cfg.search.modelConfig.model, cfg.search.modelConfig.key], ["openai", "chat-v2", "chat-key"]);
+});
+
+test("Loon 原生视觉和写作不填写独立模型时继承主对话模型", () => {
+	const cfg = resolveConfig({ __LoonNative: "1", Provider: "gemini", ChatModel: "gemini-chat", APIKey: "main-key", VisionProvider: "same", VisionAPIKey: "", ComposeProvider: "same", ComposeAPIKey: "" });
+	assert.deepEqual([cfg.visionConfig.provider, cfg.visionConfig.model, cfg.visionConfig.key], ["gemini", "gemini-chat", "main-key"]);
+	assert.deepEqual([cfg.composeConfig.provider, cfg.composeConfig.model, cfg.composeConfig.key], ["gemini", "gemini-chat", "main-key"]);
+});
+
+test("Loon 原生高级功能改用其他服务商时要求该服务商自己的 Key", () => {
+	const cfg = resolveConfig({
+		__LoonNative: "1",
+		Provider: "openai",
+		ChatModel: "chat-v2",
+		APIKey: "main-key",
+		VisionProvider: "claude",
+		VisionAPIKey: "",
+		ComposeProvider: "claude",
+		ComposeAPIKey: "",
+	});
+	assert.match(cfg.visionConfig.error, /Claude 的密钥/);
+	assert.match(cfg.composeConfig.error, /Claude 的密钥/);
+});

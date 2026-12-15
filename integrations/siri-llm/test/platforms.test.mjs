@@ -64,7 +64,7 @@ test("Loon：元信息的顺序和写法同用户的 .lpx（#!key=value，等号
 	assert.ok(!files.Loon.includes("[Panel]"), "Loon 没有能显示脚本内容的面板");
 });
 
-test("Loon [Argument]：只显示功能开关和通用项；默认值、下拉项、标题与说明格式正确", () => {
+test("Loon [Argument]：显示基础模型设置和高级设置；默认值、下拉项、标题与说明格式正确", () => {
 	const declared = section(files.Loon, "[Argument]").map(line => {
 		const match = /^(\w+) = (?:input,"([^"]*)"|select,("[^"]*"(?:,"[^"]*")*)),tag=([^,]+)(?:,desc=([^,]+))?$/.exec(line);
 		assert.ok(match, `格式不对：${line}`);
@@ -89,9 +89,13 @@ test("Loon [Argument]：只显示功能开关和通用项；默认值、下拉�
 	}
 	assert.deepEqual(
 		declared.filter(item => item.select).map(item => item.name),
-		["EnableChat", "EnableCompose", "EnableVision", "EnableAccount", "LogLevel"],
+		["Provider", "ImageProvider", "RelayFormat", "VisionProvider", "ComposeProvider", "SearchProvider", "EnableChat", "EnableCompose", "EnableVision", "EnableAccount", "LogLevel"],
 	);
-	assert.ok(!declared.some(item => /(?:Key|Model|URL)$/.test(item.name)), "模型与凭据只在网页设置页配置");
+	assert.ok(declared.some(item => item.name === "ChatModel") && declared.some(item => item.name === "APIKey"), "基础区包含对话模型和 API Key");
+	assert.ok(declared.some(item => item.name === "ComposeModel") && declared.some(item => item.name === "VisionModel"), "高级设置包含可选的专用模型");
+	for (const name of ["VisionProvider", "ComposeProvider", "SearchProvider", "RelayURL", "RelayFormat", "Timeout", "Policy", "LogLevel"]) {
+		assert.equal(LOON_ARGUMENTS.find(item => item.name === name).desc[0].startsWith("[高级设置]"), true, `${name} 属于高级设置组`);
+	}
 	assert.ok(!/(?:^|\n)\w+ = (?:switch|number)/.test(files.Loon), "开关用 1 / 0 的下拉，值保持文字，和 Surge 一致");
 });
 
@@ -248,9 +252,9 @@ test("脚本路径：不给网址前缀就是文件名；前缀末尾有斜杠�
 	}
 });
 
-test("说明：Loon 提到插件参数和设置面板的入口，Stash 提到磁贴；都不再说 Surge 的面板", () => {
+test("说明：Loon 提到原生插件参数，Stash 提到磁贴；都不再说 Surge 的面板", () => {
 	const desc = text => lines(text).find(line => line.startsWith("#!desc") || line.startsWith("desc:"));
-	assert.ok(desc(files.Loon).includes("插件参数") && desc(files.Loon).includes("iOS 设置 > 千问 > 反馈与申诉"));
+	assert.ok(desc(files.Loon).includes("插件参数") && desc(files.Loon).includes("高级设置"));
 	assert.ok(desc(files.Stash).includes("磁贴") && desc(files.Stash).includes("iOS 设置 > 千问 > 反馈与申诉"));
 	for (const app of ["Loon", "Stash"]) assert.ok(!files[app].includes("Surge"), `${app} 的文件里不该出现 Surge`);
 });

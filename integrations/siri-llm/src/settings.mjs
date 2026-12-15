@@ -1,6 +1,8 @@
 import { parseArgument } from "./config.mjs";
 import { parseCustomName, parseIds } from "./custom.mjs";
-import { Storage } from "./deps.mjs";
+import { LOON_ARGUMENTS } from "./arguments.mjs";
+import { PROVIDERS, resolveProviderName } from "./providers.mjs";
+import { $app, Storage } from "./deps.mjs";
 
 /**
  * 设置面板里保存的设置。键名和模块参数同名，值都是文字。
@@ -25,7 +27,35 @@ export function readSettings() {
  */
 export const loadArgs = () => {
 	const saved = readSettings();
-	const args = { ...parseArgument(globalThis.$argument), ...saved };
+	const moduleArgs = parseArgument(globalThis.$argument);
+	const args = { ...moduleArgs, ...saved };
+	if ($app === "Loon") {
+		for (const { name } of LOON_ARGUMENTS) {
+			if (Object.hasOwn(moduleArgs, name)) args[name] = moduleArgs[name];
+		}
+		if (Object.hasOwn(moduleArgs, "APIKey") && Object.hasOwn(moduleArgs, "ChatModel")) args.__LoonNative = "1";
+		if (args.__LoonNative === "1") {
+			const setCredential = (providerValue, key) => {
+				const provider = resolveProviderName(providerValue);
+				const preset = provider && PROVIDERS[provider];
+				if (preset) args[`${preset.arg}Key`] = key;
+			};
+			const chatProvider = resolveProviderName(args.Provider);
+			const chatPreset = chatProvider && PROVIDERS[chatProvider];
+			if (chatPreset) {
+				args[`${chatPreset.arg}Key`] = args.APIKey ?? "";
+				if (chatPreset.arg === "Relay") args.RelayModel = args.ChatModel ?? "";
+				else args[`${chatPreset.arg}Model`] = args.ChatModel ?? "";
+			}
+			const featureProvider = field => args[field] === "same" || !args[field] ? args.Provider : args[field];
+			const mainProvider = resolveProviderName(args.Provider);
+			const featureKey = (provider, key) => key || (resolveProviderName(provider) === mainProvider ? args.APIKey : "");
+			setCredential(featureProvider("VisionProvider"), featureKey(featureProvider("VisionProvider"), args.VisionAPIKey));
+			setCredential(featureProvider("ComposeProvider"), featureKey(featureProvider("ComposeProvider"), args.ComposeAPIKey));
+			const imageProvider = args.ImageProvider === "same" ? args.Provider : args.ImageProvider;
+			setCredential(imageProvider, featureKey(imageProvider, args.ImageAPIKey));
+		}
+	}
 	const hasCustomFeatureMaster = args.CustomFeatureModels !== undefined;
 	for (const [flag, provider, model, fallback] of [
 		["VisionCustomModel", "VisionProvider", "VisionModel", "same"],

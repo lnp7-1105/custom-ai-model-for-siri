@@ -475,6 +475,23 @@ test("密钥只进不出：不管调哪个接口、成功还是失败，响应�
 	assert.ok(!text.includes("0123456789abcdef"), "响应里出现了密钥的一部分");
 });
 
+test("Loon 通用模型 Key 也只返回遮蔽后的状态，不回传原文", () => {
+	const keys = {
+		APIKey: "main-key-secret-123456",
+		ImageAPIKey: "image-key-secret-123456",
+		VisionAPIKey: "vision-key-secret-123456",
+		ComposeAPIKey: "compose-key-secret-123456",
+	};
+	fresh({ Provider: "openai", ...keys });
+	const view = buildView();
+	for (const [name, value] of Object.entries(keys)) {
+		assert.equal(name in view.values, false, `${name} 不得出现在 values`);
+		assert.deepEqual(view.secrets[name], { hint: `${value.slice(0, 4)}…${value.slice(-4)}` });
+	}
+	const response = JSON.stringify(view);
+	for (const value of Object.values(keys)) assert.equal(response.includes(value), false, "响应不能包含完整密钥");
+});
+
 test("save：创作提示词保存后立刻生效，保存空字符串就是改回内置的（盖住模块参数里填的）", async () => {
 	fresh({ Provider: "grok", GrokKey: "xai-abcdefghijkl", ComposePrompt: "模块里的创作提示词" });
 	assert.equal((await api("state")).values.ComposePrompt, "模块里的创作提示词");

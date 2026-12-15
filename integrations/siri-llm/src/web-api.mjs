@@ -50,7 +50,10 @@ const plain = text => text.replace(/\uff08[A-Za-z]+\uff09/g, "");
 /** 每个参数的默认值（来自模块参数表） */
 const DEFAULTS = Object.fromEntries(ARGUMENTS.map(({ name, value }) => [name, value]));
 /** 存密钥的那些参数：值不会出现在任何响应里 */
-const SECRET_NAMES = new Set([...Object.values(PROVIDERS).map(({ arg }) => `${arg}Key`), "SearchKey"]);
+const SECRET_NAMES = new Set([
+	...Object.values(PROVIDERS).map(({ arg }) => `${arg}Key`),
+	"APIKey", "ImageAPIKey", "VisionAPIKey", "ComposeAPIKey", "SearchKey",
+]);
 
 /**
  * 给前端用的服务商清单。
@@ -101,7 +104,8 @@ export function buildView() {
 	values.Provider = resolveProviderName(args.Provider || DEFAULT_PROVIDER) ?? values.Provider;
 	if (values.VisionProvider !== "same") values.VisionProvider = resolveProviderName(args.VisionProvider || "same") ?? values.VisionProvider;
 	if (values.SearchModelProvider !== "same") values.SearchModelProvider = resolveProviderName(args.SearchModelProvider || "same") ?? values.SearchModelProvider;
-	values.ImageProvider = resolveProviderName(args.ImageProvider ?? "") ?? values.ImageProvider;
+	const imageProvider = args.ImageProvider ?? values.ImageProvider;
+	values.ImageProvider = imageProvider === "off" ? "" : resolveProviderName(imageProvider ?? "") ?? values.ImageProvider;
 	const format = String(values.RelayFormat ?? "").toLowerCase();
 	values.RelayFormat = format === "claude" ? "anthropic" : format || "openai";
 	// 开关统一成 1 / 0（没填、填空都是打开）

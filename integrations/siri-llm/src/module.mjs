@@ -93,7 +93,7 @@ export function renderLoon({ date, scriptBase = "" }) {
 	});
 	return [
 		`#!name=${NAME}`,
-		`#!desc=${WHAT}${MODELS}模型、密钥和服务地址请在网页设置页按功能配置：iOS 设置 > 千问 > 反馈与申诉。插件参数只保留功能开关和通用项。`,
+		`#!desc=${WHAT}${MODELS}主对话和生图在插件参数中设置；视觉、写作与搜索配置归在「高级设置」。网页入口可查看状态和运行记录。`,
 		`#!author=${AUTHOR}`,
 		"#!tag=AI",
 		"#!system=ios",

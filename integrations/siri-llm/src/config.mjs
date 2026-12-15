@@ -79,16 +79,17 @@ export const IMAGE_PROVIDERS = Object.keys(PROVIDERS).filter(name => PROVIDERS[n
  */
 function resolveImage(args) {
 	const text = key => args[key] ?? "";
-	const raw = text("ImageProvider");
-	if (!raw) return null;
-	const name = resolveProviderName(raw);
+	const raw = text("ImageProvider").trim().toLowerCase();
+	if (!raw || raw === "off") return null;
+	const name = resolveProviderName(raw === "same" ? text("Provider") || DEFAULT_PROVIDER : raw);
 	const customId = name && parseProviderId(name);
 	if (customId) return resolveCustomImage(args, customId);
 	const preset = name && PROVIDERS[name];
 	if (!preset?.image) return { ok: false, error: `ImageProvider 填得不对（${raw}）。可以填：${IMAGE_PROVIDERS.join("、")}，留空表示不画图。` };
 
 	const model = text("ImageModel") || preset.image.model;
-	const key = text(`${preset.arg}Key`).replace(/^Bearer\s+/i, "");
+	const mainProvider = resolveProviderName(text("Provider") || DEFAULT_PROVIDER);
+	const key = (text("ImageAPIKey") || (name === mainProvider ? text("APIKey") || text(`${preset.arg}Key`) : text(`${preset.arg}Key`))).replace(/^Bearer\s+/i, "");
 	const baseURL = name === "relay" ? normalizeRelayURL(text("RelayURL")) : preset.baseURL;
 	const failed = error => ({ ok: false, error, label: preset.label });
 	if (!baseURL) return failed("画图用的中转地址（RelayURL）没填，或不是以 http:// 或 https:// 开头。");
@@ -138,6 +139,29 @@ export const resolveImageConfig = args => resolveImage(args);
  * @returns {object} 独立视觉模型配置，或失败原因
  */
 export function resolveVisionConfig(args) {
+	if (args.__LoonNative !== "1") return resolveLegacyVisionConfig(args);
+	const raw = (args.VisionProvider ?? "same").trim() || "same";
+	const selected = raw === "same" ? (args.Provider || DEFAULT_PROVIDER) : raw;
+	const name = resolveProviderName(selected);
+	if (!name) return { ok: false, error: `视觉服务商填得不对（${selected}）。` };
+	const preset = PROVIDERS[name];
+	if (!preset) return { ok: false, error: `视觉服务商填得不对（${selected}）。` };
+	const modelOverride = (args.VisionModel ?? "").trim();
+	const keyName = `${preset.arg}Key`;
+	const modelName = `${preset.arg}Model`;
+	const mainProvider = resolveProviderName(args.Provider || DEFAULT_PROVIDER);
+	const modelArgs = { ...args, [keyName]: args.VisionAPIKey || (name === mainProvider ? args.APIKey || args[keyName] : args[keyName]) || "" };
+	if (modelOverride || name === mainProvider && args.ChatModel) modelArgs[modelName] = modelOverride || args.ChatModel;
+	const base = resolveBuiltin(name, key => modelArgs[key] ?? "");
+	if (!base.ok) return base;
+	return {
+		...base,
+		model: modelOverride || base.model,
+		visionPrompt: args.VisionPrompt || DEFAULT_VISION_PROMPT,
+	};
+}
+
+function resolveLegacyVisionConfig(args) {
 	const custom = args.CustomFeatureModels === "1"
 		? args.VisionCustomModel === "1"
 		: args.CustomFeatureModels === undefined && (args.VisionCustomModel === "1" || (args.VisionCustomModel === undefined && (args.VisionProvider && args.VisionProvider !== "same" || args.VisionModel)));
@@ -149,16 +173,12 @@ export function resolveVisionConfig(args) {
 	const modelOverride = custom ? (args.VisionModel ?? "").trim() : "";
 	const visionArgs = customId && modelOverride ? { ...args, [customName(customId, "Model")]: modelOverride } : args;
 	const base = customId ? resolveCustom(visionArgs, customId) : resolveBuiltin(name, key => (key === `${PROVIDERS[name].arg}Model` && modelOverride ? modelOverride : args[key]) ?? "");
-	if (!base.ok) return base;
-	return {
-		...base,
-		model: modelOverride || base.model,
-		visionPrompt: args.VisionPrompt || DEFAULT_VISION_PROMPT,
-	};
+	return base.ok ? { ...base, model: modelOverride || base.model, visionPrompt: args.VisionPrompt || DEFAULT_VISION_PROMPT } : base;
 }
 
 /** 整理联网搜索结果使用的独立模型；密钥和地址仍沿用该服务商的设置。 */
 export function resolveSearchModelConfig(args) {
+	if (args.__LoonNative === "1") return resolveMainModel(args);
 	const custom = args.CustomFeatureModels === "1"
 		? args.SearchCustomModel === "1"
 		: args.CustomFeatureModels === undefined && (args.SearchCustomModel === "1" || (args.SearchCustomModel === undefined && (args.SearchModelProvider && args.SearchModelProvider !== "same" || args.SearchModel)));
@@ -170,8 +190,39 @@ export function resolveSearchModelConfig(args) {
 	const modelOverride = custom ? (args.SearchModel ?? "").trim() : "";
 	const modelArgs = customId && modelOverride ? { ...args, [customName(customId, "Model")]: modelOverride } : args;
 	const base = customId ? resolveCustom(modelArgs, customId) : resolveBuiltin(name, key => (key === `${PROVIDERS[name].arg}Model` && modelOverride ? modelOverride : args[key]) ?? "");
-	if (!base.ok) return base;
-	return { ...base, model: modelOverride || base.model };
+	return base.ok ? { ...base, model: modelOverride || base.model } : base;
+}
+
+function resolveMainModel(args) {
+	const name = resolveProviderName(args.Provider || DEFAULT_PROVIDER);
+	if (!name) return { ok: false, error: `Provider 填得不对（${args.Provider}）。` };
+	const customId = parseProviderId(name);
+	const preset = PROVIDERS[name];
+	const keyName = preset ? `${preset.arg}Key` : customName(customId, "Key");
+	const modelName = preset ? `${preset.arg}Model` : customName(customId, "Model");
+	const modelArgs = { ...args };
+	if (preset && Object.hasOwn(args, "APIKey")) modelArgs[keyName] = args.APIKey || args[keyName];
+	if (Object.hasOwn(args, "ChatModel") && args.ChatModel) modelArgs[modelName] = args.ChatModel;
+	if (name === "relay" && Object.hasOwn(args, "APIKey")) modelArgs.RelayKey = args.APIKey || args.RelayKey;
+	return customId ? resolveCustom(modelArgs, customId) : resolveBuiltin(name, key => modelArgs[key] ?? "");
+}
+
+function resolveFeatureModel(args, providerField, modelField, keyField, prompt) {
+	const raw = (args[providerField] ?? "same").trim() || "same";
+	const selected = raw === "same" ? (args.Provider || DEFAULT_PROVIDER) : raw;
+	const name = resolveProviderName(selected);
+	const preset = name && PROVIDERS[name];
+	if (!preset) return { ok: false, error: `服务商填得不对（${selected}）。` };
+	const modelName = `${preset.arg}Model`;
+	const keyName = `${preset.arg}Key`;
+	const modelArgs = {
+		...args,
+		[keyName]: args[keyField] || (name === resolveProviderName(args.Provider || DEFAULT_PROVIDER) ? args.APIKey || args[keyName] : ""),
+	};
+	const inheritedModel = name === resolveProviderName(args.Provider || DEFAULT_PROVIDER) ? args.ChatModel : "";
+	if (args[modelField] || inheritedModel) modelArgs[modelName] = args[modelField] || inheritedModel;
+	const base = resolveBuiltin(name, key => modelArgs[key] ?? "");
+	return base.ok ? { ...base, ...(prompt ? { [prompt]: args[prompt] || (prompt === "composePrompt" ? DEFAULT_COMPOSE_PROMPT : DEFAULT_VISION_PROMPT) } : {}) } : base;
 }
 
 /**
@@ -239,14 +290,13 @@ export function resolveConfig(args) {
 	const name = resolveProviderName(text("Provider") || DEFAULT_PROVIDER);
 	if (!name) return { ok: false, error: `Provider 填得不对（${text("Provider")}）。可以填：${Object.keys(PROVIDERS).join("、")}` };
 
-	const customId = parseProviderId(name);
-	const base = customId ? resolveCustom(args, customId) : resolveBuiltin(name, text);
+	const base = resolveMainModel({ ...args, Provider: name });
 	if (!base.ok) return base;
 
 	const image = resolveImage(args);
 	const visionConfig = resolveVisionConfig(args);
 	let search = resolveSearch(args);
-	const searchModelConfig = resolveSearchModelConfig(args);
+	const searchModelConfig = args.__LoonNative === "1" ? base : resolveSearchModelConfig(args);
 	if (search?.ok) search = searchModelConfig.ok ? { ...search, modelConfig: searchModelConfig } : { ok: false, error: searchModelConfig.error };
 	const maxTokens = Number.parseInt(text("MaxTokens"), 10);
 	return {
@@ -258,6 +308,7 @@ export function resolveConfig(args) {
 		composePrompt: text("ComposePrompt") || DEFAULT_COMPOSE_PROMPT,
 		visionPrompt: text("VisionPrompt") || DEFAULT_VISION_PROMPT,
 		visionConfig,
+		composeConfig: args.__LoonNative === "1" ? resolveFeatureModel(args, "ComposeProvider", "ComposeModel", "ComposeAPIKey", "composePrompt") : base,
 		search,
 		searchModelConfig,
 		image,

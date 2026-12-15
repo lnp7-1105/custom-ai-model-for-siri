@@ -36,7 +36,7 @@ Surge、Loon、Quantumult X、Stash 通用：把 Siri 的通用问答和画图�
 | 工具 | 参数 | 状态 |
 | --- | --- | --- |
 | Surge | 模块参数 | Surge 面板 |
-| Loon | 插件参数只保留开关和通用项；模型配置见下方 Loon 说明 | 设置面板的概览页 |
+| Loon | 插件参数中配置模型；可选功能在「高级设置」 | 设置面板的概览页 |
 | Quantumult X | 没有，只用设置面板 | 设置面板的概览页 |
 | Stash | 没有，只用设置面板 | 首页的磁贴，点一下打开设置面板 |
 
@@ -46,22 +46,17 @@ Surge、Loon、Quantumult X、Stash 通用：把 Siri 的通用问答和画图�
 
 ## 模块参数
 
-装好后在 Surge 的模块里点「参数」。这一节说明 Surge 的模型参数；Loon 的插件参数只保留开关和通用项，模型配置在网页设置页完成。
-这些参数也可以在[设置面板](#设置面板)里改；面板里保存过的项优先于这里填的。
+Loon 在插件参数中配置主对话模型和生图模型，视觉、写作及联网搜索等可选配置收在「高级设置」分组。其他平台可在 Surge 模块参数或[设置面板](#设置面板)中配置。
+Loon 原生参数优先于旧版设置面板保存的同名配置，避免升级后被历史值覆盖。
 
 | 参数 | 说明 |
 | --- | --- |
 | `Provider` | 现在用哪一家：`grok` / `claude` / `openai` / `gemini` / `deepseek` / `relay` |
-| `GrokKey`、`GrokModel` | Grok 的密钥和模型名 |
-| `ClaudeKey`、`ClaudeModel` | Claude 的密钥和模型名 |
-| `OpenAIKey`、`OpenAIModel` | GPT 的密钥和模型名 |
-| `GeminiKey`、`GeminiModel` | Gemini 的密钥和模型名 |
-| `DeepSeekKey`、`DeepSeekModel` | DeepSeek 的密钥和模型名 |
-| `RelayURL`、`RelayKey`、`RelayModel`、`RelayFormat` | 普通中转：地址、密钥、模型名、格式（`openai` 或 `anthropic`） |
-| `ImageProvider`、`ImageModel` | 用哪一家画图（`grok` / `openai` / `gemini` / `relay`，留空表示不画图）和模型名 |
-| `CustomFeatureModels` | 自定义其他功能模型的总开关。关闭时识图和搜索整理一律跟随对话模型 |
-| `VisionCustomModel`、`VisionProvider`、`VisionModel` | 总开关开启后，可单独指定识图模型；`same` 表示沿用对话服务商，密钥沿用对应服务商的 Key |
-| `SearchCustomModel`、`SearchModelProvider`、`SearchModel` | 总开关开启后，可单独指定搜索结果整理模型；服务商密钥沿用对应服务商的 Key |
+| `ChatModel`、`APIKey` | 主对话模型和该服务商的 API Key；模型留空使用默认值 |
+| `ImageProvider`、`ImageModel`、`ImageAPIKey` | 生图服务商、模型和可选独立 API Key；`off` 关闭，`same` 跟随主服务商 |
+| `RelayURL`、`RelayFormat` | 中转地址和格式（`openai` 或 `anthropic`）；使用 `relay` 时填写，模型用 `ChatModel` |
+| `VisionProvider`、`VisionModel`、`VisionAPIKey` | 高级设置中的视觉服务商、可选独立模型和 API Key；默认跟随主对话 |
+| `ComposeProvider`、`ComposeModel`、`ComposeAPIKey` | 高级设置中的写作服务商、可选独立模型和 API Key；默认跟随主对话 |
 | `SearchProvider`、`SearchKey` | 网页搜索服务。选择 `tavily` 并填写 Tavily API Key 后，模型可按需搜索网页 |
 | `SystemPrompt` | 系统提示词，留空用内置的 |
 | `ComposePrompt` | 创作（写作工具里的「撰写」）的提示词，留空用内置的 |
@@ -74,10 +69,10 @@ Surge、Loon、Quantumult X、Stash 通用：把 Siri 的通用问答和画图�
 | `LogLevel` | 日志等级，默认 `WARN` |
 
 - **密钥必须是开发者平台的 API 密钥。** Claude、ChatGPT 的网页版订阅登录不能用。
-- 模型名默认值只是参考，请改成你的账号能用的名称。
+- Loon 的模型名称由用户手动填写，留空使用服务商默认值；模型必须属于你填写的 API 地址和密钥。
 - 模块参数里的文本不要出现英文双引号。`& = % +` 等字符可以放心用。（在设置面板里写系统提示词没有这个限制。）
 - 中转地址写到 `/v1` 为止，只写域名时自动补 `/v1`；也可以直接写完整的接口地址。
-- 中转如果是自己搭的、不需要密钥，`RelayKey` 可以留空。
+- 中转如果是自己搭的、不需要密钥，`APIKey` 可以留空。
 - 内置的几家以外，想用别的服务，或者同时用好几个中转，在设置面板里添加[自定义服务商](#自定义服务商)。它们只存在面板里，没有对应的模块参数。
 
 ### 官方没有预设的服务商：用 `relay`
@@ -142,11 +137,11 @@ Surge、Loon、Quantumult X、Stash 通用：把 Siri 的通用问答和画图�
 
 ## 视觉识别单独选模型
 
-在设置面板「模型」页默认所有功能都跟随主对话模型。打开「其他功能模型」中的「自定义其他功能模型」后，才可分别开启识图或搜索整理的独立模型选择。相同服务商的密钥沿用已配置的 Key。识图模型必须支持图片输入。
+Loon 在「高级设置」中可为视觉识别单独选择服务商、模型和 API Key。未设置独立模型时跟随主对话模型。识图模型必须支持图片输入。其他平台仍可从设置面板配置旧版独立模型选项。
 
 ## 联网搜索
 
-在「模型」页的「联网搜索」卡片选择 Tavily 并填入 Tavily API Key。默认由主对话模型整理搜索结果；打开「自定义其他功能模型」后，还可为结果整理单独选择模型。模型在用户明确要求搜索或需要最新资料时可以调用搜索，程序会把最多五条网页标题、链接和摘要交给模型整理回答。网页内容按不可信资料处理，答案会附来源网址。Tavily 的额度和费用由 Tavily 账号决定。关闭搜索或未配置时，不会向 Tavily 发请求。
+Loon 在「高级设置」中选择 Tavily 并填入 Tavily API Key。搜索结果固定由主对话模型整理。模型在用户明确要求搜索或需要最新资料时可以调用搜索，程序会把最多五条网页标题、链接和摘要交给模型整理回答。网页内容按不可信资料处理，答案会附来源网址。Tavily 的额度和费用由 Tavily 账号决定。关闭搜索或未配置时，不会向 Tavily 发请求。
 
 ## 画图
 
