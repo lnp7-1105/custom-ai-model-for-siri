@@ -36,6 +36,21 @@ test("loadArgs：模块参数在下，面板里保存的在上；保存的空字
 	assert.deepEqual(loadArgs(), {});
 });
 
+test("loadArgs：升级时把旧版独立识图和搜索模型设置视作已启用；用户显式关闭后保持关闭", () => {
+	surge.reset();
+	globalThis.$argument = argString({ Provider: "grok", VisionProvider: "gemini", VisionModel: "vision-v1", SearchModelProvider: "claude", SearchModel: "claude-search" });
+	assert.deepEqual([loadArgs().CustomFeatureModels, loadArgs().VisionCustomModel, loadArgs().SearchCustomModel], ["1", "1", "1"]);
+	saveSettings({ set: { VisionCustomModel: "0" } });
+	assert.deepEqual([loadArgs().CustomFeatureModels, loadArgs().VisionCustomModel, loadArgs().SearchCustomModel], ["1", "0", "1"]);
+	saveSettings({ set: { CustomFeatureModels: "0" } });
+	assert.equal(loadArgs().CustomFeatureModels, "0", "用户明确关闭总开关后忽略旧版独立模型设置");
+	surge.reset();
+	globalThis.$argument = argString({ CustomFeatureModels: "0", VisionCustomModel: "1", VisionProvider: "gemini", VisionModel: "vision-v1" });
+	assert.equal(loadArgs().CustomFeatureModels, "0", "新版本显式关闭不能被模块参数中的单项值覆盖");
+	saveSettings({ set: { VisionCustomModel: "1", VisionProvider: "gemini", VisionModel: "vision-v1" } });
+	assert.equal(loadArgs().CustomFeatureModels, "1", "没有总开关的旧面板设置应迁移为开启");
+});
+
 test("saveSettings：合并写入、删掉指定项、全部删光后清掉存储；返回保存后的全部设置", () => {
 	surge.reset();
 	assert.deepEqual(saveSettings({ set: { A: "1", B: "2" } }), { A: "1", B: "2" });

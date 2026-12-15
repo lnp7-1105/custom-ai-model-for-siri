@@ -23,7 +23,21 @@ export function readSettings() {
  * 当前生效的参数：模块参数，再用面板里保存的设置盖在上面。所有脚本都从这里取配置。
  * @returns {Record<string, string>} 交给 resolveConfig 的参数
  */
-export const loadArgs = () => ({ ...parseArgument(globalThis.$argument), ...readSettings() });
+export const loadArgs = () => {
+	const saved = readSettings();
+	const args = { ...parseArgument(globalThis.$argument), ...saved };
+	const hasCustomFeatureMaster = args.CustomFeatureModels !== undefined;
+	for (const [flag, provider, model, fallback] of [
+		["VisionCustomModel", "VisionProvider", "VisionModel", "same"],
+		["SearchCustomModel", "SearchModelProvider", "SearchModel", "same"],
+	]) {
+		if (!Object.hasOwn(saved, flag) && ((args[provider] && args[provider] !== fallback) || args[model])) args[flag] = "1";
+	}
+	const legacyCustom = saved.VisionCustomModel === "1" || saved.SearchCustomModel === "1"
+		|| !hasCustomFeatureMaster && (args.VisionCustomModel === "1" || args.SearchCustomModel === "1");
+	if (!Object.hasOwn(saved, "CustomFeatureModels") && legacyCustom) args.CustomFeatureModels = "1";
+	return args;
+};
 
 /**
  * 保存设置（调用前要先用 normalizeValues 校验）。

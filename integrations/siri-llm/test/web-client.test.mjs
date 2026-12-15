@@ -303,7 +303,7 @@ test("余额：DeepSeek 打开页面就自动查一次，点「刷新」再查�
 
 test("对话模型：中转多出「地址」「接口格式」；换服务商后这些行消失，模型栏换成那一家的默认模型；这时有 1 项未保存", async () => {
 	const panel = await openPanel({ args: { ...RELAY, RelayKey: "k" } });
-	assert.deepEqual(panel.labels("对话模型"), ["服务商", "地址", "接口格式", "模型", "密钥"]);
+	assert.deepEqual(panel.labels("对话模型"), ["服务商", "模型", "密钥", "地址", "接口格式"]);
 	assert.equal(panel.input("对话模型", "地址").value, "http://127.0.0.1:1/v1");
 	assert.equal(panel.input("对话模型", "模型").value, "m1");
 	assert.equal(panel.input("对话模型", "模型").attrs.placeholder, "必填");
@@ -329,7 +329,7 @@ test("对话模型：中转多出「地址」「接口格式」；换服务商�
 	// 换回去，草稿就空了
 	panel.choose(panel.select("对话模型", "服务商"), "relay");
 	assert.equal(panel.barShown(), false);
-	assert.deepEqual(panel.labels("对话模型"), ["服务商", "地址", "接口格式", "模型", "密钥"]);
+	assert.deepEqual(panel.labels("对话模型"), ["服务商", "模型", "密钥", "地址", "接口格式"]);
 });
 
 test("编辑和保存：只把改过的项交给保存；改回原值就不算修改；保存后栏收起、顶部和右上角刷新、提示「已保存」", async () => {
@@ -535,6 +535,26 @@ test("选择模型：出错时显示原因；点「取消」或点遮罩收起�
 	assert.equal(panel.sheet(), null);
 });
 
+test("识图和搜索整理默认跟随对话模型；打开自定义开关后才显示服务商和模型选择", async () => {
+	const panel = await openPanel({ args: { ...GROK, SearchProvider: "tavily", SearchKey: "tv-key" } });
+	panel.go("模型");
+	assert.equal(panel.switchOf("自定义其他功能模型").getAttribute("aria-checked"), "false");
+	assert.deepEqual(panel.labels("其他功能模型"), ["自定义其他功能模型"]);
+	assert.deepEqual(panel.labels("视觉识别模型"), []);
+	assert.deepEqual(panel.labels("联网搜索"), ["搜索服务", "Tavily API Key"]);
+	panel.switchOf("自定义其他功能模型").click();
+	assert.deepEqual(panel.labels("视觉识别模型"), ["单独选择识图模型"]);
+	assert.deepEqual(panel.labels("联网搜索"), ["单独选择搜索整理模型", "搜索服务", "Tavily API Key"]);
+	panel.switchOf("单独选择识图模型").click();
+	assert.deepEqual(panel.labels("视觉识别模型"), ["单独选择识图模型", "服务商", "识图模型"]);
+
+	panel.switchOf("单独选择搜索整理模型").click();
+	assert.deepEqual(panel.labels("联网搜索"), ["单独选择搜索整理模型", "整理模型服务商", "整理模型", "搜索服务", "Tavily API Key"]);
+	panel.switchOf("自定义其他功能模型").click();
+	assert.deepEqual(panel.labels("视觉识别模型"), []);
+	assert.deepEqual(panel.labels("联网搜索"), ["搜索服务", "Tavily API Key"], "总开关关闭后隐藏各功能的自定义项");
+});
+
 test("绘图：没选服务商时只有一行；选了才出现模型、测试；用同一家的密钥时说明；不同家时多一行密钥", async () => {
 	const panel = await openPanel({ args: { Provider: "relay", RelayURL: "http://127.0.0.1:1/v1", RelayModel: "m1", RelayKey: "k", GrokKey: "xai-abcdefghijkl" } });
 	assert.deepEqual(panel.labels("绘图"), ["服务商"]);
@@ -547,7 +567,7 @@ test("绘图：没选服务商时只有一行；选了才出现模型、测试�
 
 	panel.choose(panel.select("绘图", "服务商"), "relay");
 	assert.deepEqual(panel.labels("绘图"), ["服务商", "模型"]);
-	assert.match(panel.section("绘图").querySelector(".foot").textContent, /和对话用的是同一把密钥/);
+	assert.match(panel.section("绘图").querySelector(".foot").textContent, /和对话用同一服务商时共用密钥/);
 	assert.equal(panel.hasButton("画一张试试"), true);
 
 	panel.choose(panel.select("绘图", "服务商"), "grok");
@@ -872,7 +892,7 @@ test("换页：草稿不会丢，标题和高亮的标签跟着变；只画当�
 	panel.go("模型");
 	assert.equal(panel.page(), "模型");
 	assert.equal(panel.app.querySelector("h1").textContent, "模型");
-	assert.deepEqual(panel.titles(), ["对话模型", "测试连接", "绘图"]);
+	assert.deepEqual(panel.titles(), ["对话模型", "绘图", "其他功能模型", "视觉识别模型", "联网搜索", "测试连接"]);
 	assert.equal(panel.barCount(), "1 项未保存", "草稿还在");
 	assert.equal(panel.tabNames().length, 5);
 

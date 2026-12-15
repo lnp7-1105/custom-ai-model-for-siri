@@ -154,12 +154,12 @@ test("接口格式：Azure 的模型一栏叫「部署名」、没有「选择�
 	assert.equal(panel.input(CARD, "地址").attrs.placeholder, "https://资源名.openai.azure.com");
 	assert.equal(panel.hasRow(CARD, "部署名"), true);
 	assert.equal(panel.hasRow(CARD, "模型"), false);
-	assert.equal(panel.hasButton("选择"), false, "Azure 没法列出部署，所以没有「选择」");
+	assert.equal(panel.section(CARD).findAll(element => element.tagName === "BUTTON" && element.textContent === "选择").length > 0, false, "Azure 没法列出部署，所以没有「选择」");
 	assert.match(panel.section(CARD).querySelector(".foot").textContent, /api-version/);
 
 	panel.choose(panel.select(CARD, "接口格式"), "anthropic");
 	assert.equal(panel.hasRow(CARD, "模型"), true);
-	assert.equal(panel.hasButton("选择"), true);
+	assert.equal(panel.section(CARD).findAll(element => element.tagName === "BUTTON" && element.textContent === "选择").length > 0, true);
 	assert.equal(panel.input(CARD, "地址").attrs.placeholder, "https://example.com/v1");
 	assert.match(panel.section(CARD).querySelector(".foot").textContent, /请求发到 \/messages/);
 
@@ -376,7 +376,7 @@ test("用自定义服务商画图：和对话是同一份时共用密钥；「�
 	panel.type(panel.areaOf(CARD, "额外请求头"), "X-A: 1");
 	panel.choose(panel.select("绘图", "服务商"), optionValue(panel.select("绘图", "服务商"), "OpenAI 兼容"));
 	assert.deepEqual(panel.labels("绘图"), ["服务商", "模型"], "和对话是同一份，不用再填一遍密钥");
-	assert.match(panel.section("绘图").querySelector(".foot").textContent, /和对话用的是同一把密钥/);
+	assert.match(panel.section("绘图").querySelector(".foot").textContent, /和对话用同一服务商时共用密钥/);
 	assert.equal(panel.input("绘图", "模型").attrs.placeholder, "必填");
 
 	panel.type(panel.input("绘图", "模型"), "img-1");

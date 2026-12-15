@@ -21,7 +21,7 @@ test("元信息：名称、分类、版本、说明，都没有 emoji", () => {
 	assert.equal(find("#!date"), "#!date = 2026-11-05 03:12:00");
 	assert.ok(find("#!desc = ").includes("Grok / Claude / GPT / Gemini / DeepSeek"));
 	assert.ok(find("#!desc = ").includes("反馈与申诉"), "简介里要告诉用户设置面板怎么打开");
-	assert.ok(find("#!desc = ").includes("写作工具和视觉智能也一并接管，每一项都能单独开关"), "简介里要提到另外两类请求和开关");
+	assert.ok(find("#!desc = ").includes("支持联网搜索、视觉模型单独选择，并接管写作工具和视觉智能"), "简介里要提到搜索、视觉识别和写作功能");
 	assert.ok(find("#!desc = ").includes("设置面板里还能添加自己的服务商"), "简介里要提到可以添加自定义服务商");
 });
 

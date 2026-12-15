@@ -75,7 +75,7 @@ test/platforms.test.mjs  四个配置文件的写法和互相一致；platform-r
 - 为什么不用 util 的包入口：它在加载时会解析整个 `$argument`，日志开到 `DEBUG` 会把密钥打出来，它的 `qs.parse` 还会截断含 `=` 的值、遇到单独的 `%` 直接抛错。所以参数由 `src/config.mjs` 自己解析，只按需引入 util 的具体模块，见 `src/deps.mjs`。
 - 测试跑的是最终打包出来的脚本：放进一个只有 Surge（或 Loon / Quantumult X / Stash）全局变量的沙盒里，没有 Node 的 `require` / `process`。打包结果必须是纯 ASCII，所以源码里正则里的中文要写成 Unicode 转义。
 - 四个工具的差别只在三处：配置文件的写法（`src/module.mjs`）、脚本交出结果的方式（`src/log.mjs` 的 `complete`）、存储删除和二进制请求（`src/deps.mjs`）。本地回复统一写成 Surge 的 `{response:{…}}`，放行统一写成 `{}`，由 `complete` 转成各工具认的格式。
-- 模块参数、`argument=`、代码三处都由 `src/arguments.mjs` 保持一致，测试会检查。设置面板能保存的项也必须和模块参数一一对应（`src/settings-rules.mjs`），少一项、多一项都会让测试失败。
+- 内部参数、`argument=` 与设置面板校验由 `src/arguments.mjs` 保持一致。Loon `[Argument]` 使用其中精简后的 `LOON_ARGUMENTS`，仅显示功能开关和通用项。
 - 设置面板的网页端程序（`src/web-client.mjs`）是一个自给自足的函数，页面把它的源码原样放进 `<script>`。测试在隔离的沙盒里用假浏览器运行它（也运行打包压缩后的版本），所以它引用了模块里的任何变量都会当场失败；同时检查它不使用 `innerHTML` 之类会把文字当成网页代码的接口。
 - 玻璃折射脚本（`src/web-glass.mjs`）同样是自给自足的函数，页面把它放在网页端程序前面运行。做法：背后一块固定的 WebGL 画布（`#glass-bg`）画动态背景；每块大玻璃（卡片、标签栏、保存栏、弹层、对话框）里放一块 2D 画布，共用一个 WebGL 着色器算好边缘折射、色散、磨砂和高光，再 `drawImage` 拷进去，只画屏幕上看得见的一截。背景是算出来的，不用贴图；不依赖 `backdrop-filter` 引用 SVG 滤镜（Safari 不支持）。着色器在显卡上跑，测试管不到：假 WebGL 只核对「着色器里声明的 uniform 都设了、设的都声明了」、每个滑杆对应的值、什么时候画、画哪一截、出问题怎么退回去。它的样子要在真浏览器里看：`npm run dev` 打开面板，调窗口尺寸、切浅色 / 深色，拖「外观」里的滑杆。背景色取自样式表里的 `--g-*` 变量（没有 WebGL 时的静态背景用的是同一组），改颜色改那里。
 - 本地图片：Surge 单个存储值最大 4MB，所以按每块 3,000,000 个 base64 字符拆开存（`SiriLLMImage_<id>`、`SiriLLMImage_<id>_<序号>`，第一块带 `parts`）。单张最多 4 块（9 MB），所有图合计最多 6 块；只有一块的图和旧格式相同。

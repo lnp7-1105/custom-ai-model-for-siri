@@ -1,6 +1,6 @@
 {
 	"name": "siri-llm-loon",
-	"version": "1.6.0",
+	"version": "1.6.1",
 	"private": true,
 	"description": "独立维护的 Loon 插件：让 Siri 使用自选大模型",
 	"type": "module",

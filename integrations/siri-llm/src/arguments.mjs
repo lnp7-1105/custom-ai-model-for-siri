@@ -33,8 +33,13 @@ export const ARGUMENTS = [
 	{ name: "RelayKey", value: "", desc: ["[中转] 密钥", "自己搭的中转不需要密钥时可以留空。"] },
 	{ name: "RelayModel", value: "", desc: ["[中转] 模型名称", "按中转给的名称填写，必填。"] },
 	{ name: "RelayFormat", value: "openai", options: ["openai", "anthropic"], desc: ["[中转] 接口格式", "    ├ openai: OpenAI 格式（绝大多数中转）", "    └ anthropic: Claude 格式", "不确定就保持 openai。"] },
+	{ name: "CustomFeatureModels", value: "0", options: ON_OFF, desc: ["[模型] 自定义其他功能模型", "默认所有功能都跟随主对话模型。开启后可为识图、搜索整理单独选择模型。"] },
 	{ name: "VisionProvider", value: "same", options: ["same", ...Object.keys(PROVIDERS)], desc: ["[视觉智能] 使用哪一家模型", "same: 跟随对话模型；也可以单独选择已配置密钥的服务商。"] },
 	{ name: "VisionModel", value: "", desc: ["[视觉智能] 独立模型名称", "留空使用所选服务商的默认模型。密钥沿用对应服务商的 Key。"] },
+	{ name: "VisionCustomModel", value: "0", options: ON_OFF, desc: ["[视觉智能] 自定义识图模型", "先开启 CustomFeatureModels，再单独选择识图服务商和模型。"] },
+	{ name: "SearchModelProvider", value: "same", options: ["same", ...Object.keys(PROVIDERS)], desc: ["[联网搜索] 用哪一家模型整理结果", "same: 跟随对话模型；也可以单独选择已配置密钥的服务商。"] },
+	{ name: "SearchModel", value: "", desc: ["[联网搜索] 整理结果的模型名称", "留空使用所选服务商的默认模型。密钥沿用对应服务商的 Key。"] },
+	{ name: "SearchCustomModel", value: "0", options: ON_OFF, desc: ["[联网搜索] 自定义整理模型", "先开启 CustomFeatureModels，再单独选择整理服务商和模型。"] },
 	{ name: "SearchProvider", value: "off", options: ["off", "tavily"], desc: ["[联网搜索] 搜索服务", "选择 tavily 后填写 SearchKey，支持联网搜索的问题会调用 Tavily。"] },
 	{ name: "SearchKey", value: "", desc: ["[联网搜索] Tavily API Key", "在 Tavily 控制台创建。留空并关闭 SearchProvider 时不启用搜索。"] },
 	{
@@ -60,3 +65,7 @@ export const ARGUMENTS = [
 	{ name: "EnableAccount", value: "1", options: ON_OFF, desc: ["[接管] 设置页里的账号名", "    ├ 1: 显示「模型名 · 余额」（默认）", "    └ 0: 显示千问原来的账号"] },
 	{ name: "LogLevel", value: "WARN", options: ["OFF", "ERROR", "WARN", "INFO", "DEBUG", "ALL"], desc: ["[调试] 日志等级", "    ├ OFF: 关闭", "    ├ ERROR: 只记录错误", "    ├ WARN: 警告及以上（默认）", "    ├ INFO: 信息及以上", "    ├ DEBUG: 调试", "    └ ALL: 全部"] },
 ];
+
+/** Loon 插件页只保留常用开关和通用项；模型与凭据在网页设置页按功能配置。 */
+const LOON_VISIBLE_NAMES = new Set(["EnableChat", "EnableCompose", "EnableVision", "EnableAccount", "Timeout", "Policy", "LogLevel"]);
+export const LOON_ARGUMENTS = ARGUMENTS.filter(({ name }) => LOON_VISIBLE_NAMES.has(name));

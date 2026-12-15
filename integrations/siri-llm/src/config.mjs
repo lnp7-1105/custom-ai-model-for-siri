@@ -138,12 +138,15 @@ export const resolveImageConfig = args => resolveImage(args);
  * @returns {object} 独立视觉模型配置，或失败原因
  */
 export function resolveVisionConfig(args) {
-	const raw = (args.VisionProvider ?? "same").trim() || "same";
+	const custom = args.CustomFeatureModels === "1"
+		? args.VisionCustomModel === "1"
+		: args.CustomFeatureModels === undefined && (args.VisionCustomModel === "1" || (args.VisionCustomModel === undefined && (args.VisionProvider && args.VisionProvider !== "same" || args.VisionModel)));
+	const raw = custom ? (args.VisionProvider ?? "same").trim() || "same" : "same";
 	const selected = raw === "same" ? (args.Provider || DEFAULT_PROVIDER) : raw;
 	const name = resolveProviderName(selected);
 	if (!name) return { ok: false, error: `视觉服务商填得不对（${selected}）。` };
 	const customId = parseProviderId(name);
-	const modelOverride = (args.VisionModel ?? "").trim();
+	const modelOverride = custom ? (args.VisionModel ?? "").trim() : "";
 	const visionArgs = customId && modelOverride ? { ...args, [customName(customId, "Model")]: modelOverride } : args;
 	const base = customId ? resolveCustom(visionArgs, customId) : resolveBuiltin(name, key => (key === `${PROVIDERS[name].arg}Model` && modelOverride ? modelOverride : args[key]) ?? "");
 	if (!base.ok) return base;
@@ -152,6 +155,23 @@ export function resolveVisionConfig(args) {
 		model: modelOverride || base.model,
 		visionPrompt: args.VisionPrompt || DEFAULT_VISION_PROMPT,
 	};
+}
+
+/** 整理联网搜索结果使用的独立模型；密钥和地址仍沿用该服务商的设置。 */
+export function resolveSearchModelConfig(args) {
+	const custom = args.CustomFeatureModels === "1"
+		? args.SearchCustomModel === "1"
+		: args.CustomFeatureModels === undefined && (args.SearchCustomModel === "1" || (args.SearchCustomModel === undefined && (args.SearchModelProvider && args.SearchModelProvider !== "same" || args.SearchModel)));
+	const raw = custom ? (args.SearchModelProvider ?? "same").trim() || "same" : "same";
+	const selected = raw === "same" ? (args.Provider || DEFAULT_PROVIDER) : raw;
+	const name = resolveProviderName(selected);
+	if (!name) return { ok: false, error: `搜索模型服务商填得不对（${selected}）。` };
+	const customId = parseProviderId(name);
+	const modelOverride = custom ? (args.SearchModel ?? "").trim() : "";
+	const modelArgs = customId && modelOverride ? { ...args, [customName(customId, "Model")]: modelOverride } : args;
+	const base = customId ? resolveCustom(modelArgs, customId) : resolveBuiltin(name, key => (key === `${PROVIDERS[name].arg}Model` && modelOverride ? modelOverride : args[key]) ?? "");
+	if (!base.ok) return base;
+	return { ...base, model: modelOverride || base.model };
 }
 
 /**
@@ -225,7 +245,9 @@ export function resolveConfig(args) {
 
 	const image = resolveImage(args);
 	const visionConfig = resolveVisionConfig(args);
-	const search = resolveSearch(args);
+	let search = resolveSearch(args);
+	const searchModelConfig = resolveSearchModelConfig(args);
+	if (search?.ok) search = searchModelConfig.ok ? { ...search, modelConfig: searchModelConfig } : { ok: false, error: searchModelConfig.error };
 	const maxTokens = Number.parseInt(text("MaxTokens"), 10);
 	return {
 		...base,
@@ -237,6 +259,7 @@ export function resolveConfig(args) {
 		visionPrompt: text("VisionPrompt") || DEFAULT_VISION_PROMPT,
 		visionConfig,
 		search,
+		searchModelConfig,
 		image,
 		accountText: text("AccountText") || DEFAULT_ACCOUNT_TEXT,
 	};

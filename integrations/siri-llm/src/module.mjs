@@ -1,4 +1,4 @@
-import { ARGUMENTS } from "./arguments.mjs";
+import { ARGUMENTS, LOON_ARGUMENTS } from "./arguments.mjs";
 import { ENTRY_PATH, IMAGE_HOST, OAUTH_HOST, PATTERNS, SIRI_HOST } from "./constants.mjs";
 
 const NAME = "Siri 大模型";
@@ -93,7 +93,7 @@ export function renderLoon({ date, scriptBase = "" }) {
 	});
 	return [
 		`#!name=${NAME}`,
-		`#!desc=${WHAT}${MODELS}密钥和模型名可以在插件参数里填，也可以在设置面板里改：iOS 设置 > 千问 > 反馈与申诉。`,
+		`#!desc=${WHAT}${MODELS}模型、密钥和服务地址请在网页设置页按功能配置：iOS 设置 > 千问 > 反馈与申诉。插件参数只保留功能开关和通用项。`,
 		`#!author=${AUTHOR}`,
 		"#!tag=AI",
 		"#!system=ios",
@@ -103,7 +103,7 @@ export function renderLoon({ date, scriptBase = "" }) {
 		`#!date=${date}`,
 		"",
 		"[Argument]",
-		...ARGUMENTS.map(loonArgument),
+		...LOON_ARGUMENTS.map(loonArgument),
 		"",
 		"[Script]",
 		...scripts,

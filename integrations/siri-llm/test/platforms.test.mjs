@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ARGUMENTS } from "../src/arguments.mjs";
+import { ARGUMENTS, LOON_ARGUMENTS } from "../src/arguments.mjs";
 import { bundleOptions } from "../bundle-options.mjs";
 import { ENTRY_PATH, IMAGE_HOST, OAUTH_HOST, PATTERNS, SIRI_HOST } from "../src/constants.mjs";
 import { renderLoon, renderModule, renderQuanX, renderStash } from "../src/module.mjs";
@@ -64,7 +64,7 @@ test("Loon：元信息的顺序和写法同用户的 .lpx（#!key=value，等号
 	assert.ok(!files.Loon.includes("[Panel]"), "Loon 没有能显示脚本内容的面板");
 });
 
-test("Loon [Argument]：每个参数一行、顺序和参数表一致；输入框的默认值、下拉的第一项都是默认值；标题和说明里没有英文逗号", () => {
+test("Loon [Argument]：只显示功能开关和通用项；默认值、下拉项、标题与说明格式正确", () => {
 	const declared = section(files.Loon, "[Argument]").map(line => {
 		const match = /^(\w+) = (?:input,"([^"]*)"|select,("[^"]*"(?:,"[^"]*")*)),tag=([^,]+)(?:,desc=([^,]+))?$/.exec(line);
 		assert.ok(match, `格式不对：${line}`);
@@ -72,10 +72,10 @@ test("Loon [Argument]：每个参数一行、顺序和参数表一致；输入�
 	});
 	assert.deepEqual(
 		declared.map(item => item.name),
-		names,
+		LOON_ARGUMENTS.map(({ name }) => name),
 	);
 	for (const [index, item] of declared.entries()) {
-		const { value, options: choices, desc } = ARGUMENTS[index];
+		const { value, options: choices, desc } = LOON_ARGUMENTS[index];
 		if (choices) {
 			assert.ok(choices.includes(value), `${item.name} 的默认值要在选项里`);
 			assert.equal(item.select[0], value, `${item.name} 的第一项是默认值`);
@@ -89,8 +89,9 @@ test("Loon [Argument]：每个参数一行、顺序和参数表一致；输入�
 	}
 	assert.deepEqual(
 		declared.filter(item => item.select).map(item => item.name),
-		["Provider", "RelayFormat", "EnableChat", "EnableCompose", "EnableVision", "EnableAccount", "LogLevel"],
+		["EnableChat", "EnableCompose", "EnableVision", "EnableAccount", "LogLevel"],
 	);
+	assert.ok(!declared.some(item => /(?:Key|Model|URL)$/.test(item.name)), "模型与凭据只在网页设置页配置");
 	assert.ok(!/(?:^|\n)\w+ = (?:switch|number)/.test(files.Loon), "开关用 1 / 0 的下拉，值保持文字，和 Surge 一致");
 });
 

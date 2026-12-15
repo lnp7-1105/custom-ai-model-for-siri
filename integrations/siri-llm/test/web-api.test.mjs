@@ -318,6 +318,17 @@ test("models：给绘图列模型时用绘图服务商的地址和密钥（OpenA
 	assert.deepEqual(await api("models", { target: "image", values: { ImageProvider: "openai" } }), { ok: false, error: "GPT 的密钥没填，画图要用它。" });
 });
 
+test("models：搜索整理模型单独列出所选服务商的模型", async t => {
+	const up = await listServer(t, ["search-b", "search-a"]);
+	fresh({ Provider: "grok", GrokKey: "xai-abcdefghijkl", SearchProvider: "tavily", SearchKey: "tv-key" });
+	const result = await api("models", {
+		target: "search",
+		values: { SearchCustomModel: "1", SearchModelProvider: "relay", RelayURL: `${up.url}/v1`, RelayKey: "search-model-key" },
+	});
+	assert.deepEqual(result, { ok: true, models: ["search-a", "search-b"], hidden: [] });
+	assert.equal(up.requests[0].headers.authorization, "Bearer search-model-key");
+});
+
 test("models：上游报错时返回原因；策略来自草稿", async t => {
 	const up = await listServer(t, [], 403);
 	fresh({});

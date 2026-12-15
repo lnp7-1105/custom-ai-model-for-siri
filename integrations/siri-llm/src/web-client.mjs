@@ -138,7 +138,17 @@ export function client(boot) {
 	const provider = () => pickProvider(val, "Provider") || view.providers[0];
 	const savedProvider = () => pickProvider(saved, "Provider") || view.providers[0];
 	const imageProvider = () => providers(val).find(item => item.id === val("ImageProvider")) || null;
-	const visionProvider = () => val("VisionProvider") === "same" ? provider() : pickProvider(val, "VisionProvider");
+	const customFeatureModels = () => val("CustomFeatureModels") === "1";
+	const visionProvider = () => !customFeatureModels() || val("VisionCustomModel") !== "1" || val("VisionProvider") === "same" ? provider() : pickProvider(val, "VisionProvider");
+	const searchModelProvider = () => !customFeatureModels() || val("SearchCustomModel") !== "1" || val("SearchModelProvider") === "same" ? provider() : pickProvider(val, "SearchModelProvider");
+	const credentialOwner = id => ["Provider", "ImageProvider", "VisionProvider", "SearchModelProvider"].find(name => {
+		const selected = name === "Provider" ? provider() : name === "ImageProvider" ? imageProvider() : name === "VisionProvider" ? visionProvider() : searchModelProvider();
+		return selected?.id === id;
+	});
+	const relayOwner = () => {
+		const matches = [["chat", provider()], ["image", imageProvider()], ["vision", visionProvider()], ["search", searchModelProvider()]];
+		return matches.find(([, item]) => item?.id === "relay")?.[0];
+	};
 	const keyName = item => item.arg + "Key";
 	const modelName = item => item.arg + "Model";
 	/** 密钥可以不填：自己搭的中转、自定义服务商 */
@@ -388,7 +398,7 @@ export function client(boot) {
 	// ---------- 模型页 ----------
 
 	const ADD = "__add__";
-	const MODEL_HINT = "Siri 对话、写作工具、视觉智能都用这里选的模型。";
+	const MODEL_HINT = "Siri 对话和写作工具共用这里的模型。";
 
 	/** 下拉框里要有的选项：内置的和自定义的；当前值指着一份已经删掉的自定义服务商时，补一项「已删除」，免得显示成一串编号 */
 	const providerOptions = (name, first) => {
@@ -411,6 +421,27 @@ export function client(boot) {
 				return true;
 			},
 		});
+
+	const relayRows = target => {
+		if (relayOwner() !== target) return [];
+		return [
+			textRow({ title: "地址", name: "RelayURL", placeholder: "https://example.com/v1" }),
+			row(
+				label("接口格式"),
+				segmented(
+					[
+						{ value: "openai", label: "OpenAI" },
+						{ value: "anthropic", label: "Claude" },
+					],
+					val("RelayFormat") || "openai",
+					pick => {
+						edit("RelayFormat", pick);
+						renderPage();
+					},
+				),
+			),
+		];
+	};
 
 	/** 一份自定义服务商的卡片：名称、接口格式、地址、模型、密钥，高级选项折叠着，最后是删除 */
 	const customCard = item => {
@@ -500,28 +531,19 @@ export function client(boot) {
 		const rows = [providerRow()];
 		if (item.missing) return group("对话模型", rows, "这个服务商已经删除了，请重新选一家。", MODEL_HINT);
 		if (item.relay) {
-			rows.push(textRow({ title: "地址", name: "RelayURL", placeholder: "https://example.com/v1" }));
-			rows.push(
-				row(
-					label("接口格式"),
-					segmented(
-						[
-							{ value: "openai", label: "OpenAI" },
-							{ value: "anthropic", label: "Claude" },
-						],
-						val("RelayFormat") || "openai",
-						pick => {
-							edit("RelayFormat", pick);
-							renderOne("model");
-						},
-					),
-				),
-			);
 		}
 		rows.push(textRow({ title: "模型", name: modelName(item), placeholder: item.model || "必填", after: linkButton("选择", () => pickModel("chat")) }));
 		rows.push(secretRow("密钥", item), clearKeyRow(item, "model"));
+		rows.push(...relayRows("chat"));
 		return group("对话模型", rows, item.relay ? "自己搭的中转不需要密钥时，密钥可以留空。\n地址写到 /v1 为止，只写域名会自动补上 /v1。" : "密钥在服务商的开发者平台创建。\n网页版订阅的登录用不了。", MODEL_HINT);
 	};
+
+	const featureModelsCard = () =>
+		card(
+			{ title: "其他功能模型", hint: "默认跟随主对话模型。" },
+			list([row(grow(label("自定义其他功能模型")), switchControl(customFeatureModels(), "自定义其他功能模型", next => { edit("CustomFeatureModels", next ? "1" : "0"); renderPage(); }))]),
+			foot(customFeatureModels() ? "可在识图和联网搜索中分别开启独立模型。" : "关闭时，识图和搜索结果整理都使用主对话模型。"),
+		);
 
 	const testCard = () =>
 		card(
@@ -536,11 +558,11 @@ export function client(boot) {
 
 	const imageCard = () => {
 		const item = imageProvider();
-		const chat = provider();
 		const rows = [selectRow({ title: "服务商", name: "ImageProvider", options: providerOptions("ImageProvider", [{ value: "", label: "不画图" }]), after: renderPage })];
 		if (item) {
 			rows.push(textRow({ title: "模型", name: "ImageModel", placeholder: item.image.model || "必填", after: linkButton("选择", () => pickModel("image")) }));
-			if (item.id !== chat.id) rows.push(secretRow("密钥", item), clearKeyRow(item, "image"));
+			if (credentialOwner(item.id) === "ImageProvider") rows.push(secretRow("密钥", item), clearKeyRow(item, "image"));
+			rows.push(...relayRows("image"));
 			rows.push(areaRow({ value: ui.drawText, placeholder: "画什么，不填就画一只小企鹅", rows: 2, oninput: event => (ui.drawText = event.target.value) }));
 			rows.push(actionRow(button({ text: "画一张试试", primary: true, busy: ui.drawBusy, glyph: "image", onclick: runDraw })));
 			if (ui.drawBusy) rows.push(wait("正在等待画图，最多 55 秒。"));
@@ -550,30 +572,43 @@ export function client(boot) {
 				rows.push(resultRow({ ok: result.ok, meta, body: result.ok ? "" : result.error, image: result.ok ? "data:" + result.mime + ";base64," + result.b64 : null }));
 			}
 		}
-		const same = item && item.id === chat.id ? "和对话用的是同一把密钥。\n" : "";
-		return group("绘图", rows, item ? same + "对话模型需要支持工具调用，才能自己决定要不要画图。\n图片要小于 9 MB。" : "选一家，就能让 Siri 画图。\n画图和对话用同一家的密钥。", "Siri 对话里让它画图时用。");
+		return group("绘图", rows, item ? "同一服务商的密钥和地址只需配置一次；和对话用同一服务商时共用密钥。对话模型需要支持工具调用，才能自己决定要不要画图。\n图片要小于 9 MB。" : "选一家，就能让 Siri 画图。", "Siri 对话里让它画图时用。");
 	};
 
 	const visionCard = () => {
 		const item = visionProvider();
 		const chat = provider();
-		const rows = [selectRow({ title: "服务商", name: "VisionProvider", options: providerOptions("VisionProvider", [{ value: "same", label: "和对话模型相同" }]), after: renderPage })];
-		if (item && !item.missing) {
+		const custom = customFeatureModels() && val("VisionCustomModel") === "1";
+		const rows = customFeatureModels() ? [row(grow(label("单独选择识图模型")), switchControl(custom, "单独选择识图模型", next => { edit("VisionCustomModel", next ? "1" : "0"); renderOne("vision"); }))] : [];
+		if (custom) rows.push(selectRow({ title: "服务商", name: "VisionProvider", options: providerOptions("VisionProvider", [{ value: "same", label: "和对话模型相同" }]), after: renderPage }));
+		if (custom && item && !item.missing) {
 			const inheritedModel = item.id === chat.id ? (val(modelName(item)) || item.model) : item.custom ? val(fieldName(item.cid, "Model")) : item.model;
 			rows.push(textRow({ title: "识图模型", name: "VisionModel", placeholder: inheritedModel || "必填", after: linkButton("选择", () => pickModel("vision")) }));
-			if (item.id !== chat.id) rows.push(secretRow("服务商密钥", item), clearKeyRow(item, "vision"));
+			if (credentialOwner(item.id) === "VisionProvider") rows.push(secretRow("服务商密钥", item), clearKeyRow(item, "vision"));
+			rows.push(...relayRows("vision"));
 		}
 		const summary = view.config.vision;
-		const note = summary?.ok ? (summary.capable ? `当前使用 ${summary.label} · ${summary.model}。密钥沿用所选服务商的 Key。` : `${summary.label} · ${summary.model} 不支持图片输入，请换一个视觉模型。`) : summary?.error || "选择支持图片输入的模型。";
-		return group("视觉识别模型", rows, note, "只影响视觉智能识图，不改变 Siri 对话和绘图服务。");
+		const note = summary?.ok ? (summary.capable ? `当前使用 ${summary.label} · ${summary.model}。` : `${summary.label} · ${summary.model} 不支持图片输入，请换一个视觉模型。`) : summary?.error || "选择支持图片输入的模型。";
+		return group("视觉识别模型", rows, note, custom ? "自定义时沿用所选服务商的密钥和地址；关闭独立选择后跟随主对话模型。" : customFeatureModels() ? "开启独立选择后可指定模型；否则跟随主对话模型。" : "跟随主对话模型。");
 	};
 
 	const searchCard = () => {
-		const rows = [selectRow({ title: "搜索服务", name: "SearchProvider", options: [{ value: "off", label: "关闭" }, { value: "tavily", label: "Tavily" }], after: () => renderOne("search") })];
+		const item = searchModelProvider();
+		const custom = customFeatureModels() && val("SearchCustomModel") === "1";
+		const rows = customFeatureModels() ? [row(grow(label("单独选择搜索整理模型")), switchControl(custom, "单独选择搜索整理模型", next => { edit("SearchCustomModel", next ? "1" : "0"); renderOne("search"); }))] : [];
+		if (custom) rows.push(selectRow({ title: "整理模型服务商", name: "SearchModelProvider", options: providerOptions("SearchModelProvider", [{ value: "same", label: "和对话模型相同" }]), after: renderPage }));
+		if (custom && item && !item.missing) {
+			const chat = provider();
+			const inheritedModel = item.id === chat.id ? (val(modelName(item)) || item.model) : item.custom ? val(fieldName(item.cid, "Model")) : item.model;
+			rows.push(textRow({ title: "整理模型", name: "SearchModel", placeholder: inheritedModel || "必填", after: linkButton("选择", () => pickModel("search")) }));
+			if (credentialOwner(item.id) === "SearchModelProvider") rows.push(secretRow("服务商密钥", item), clearKeyRow(item, "search"));
+			rows.push(...relayRows("search"));
+		}
+		rows.push(selectRow({ title: "搜索服务", name: "SearchProvider", options: [{ value: "off", label: "关闭" }, { value: "tavily", label: "Tavily" }], after: () => renderOne("search") }));
 		if (val("SearchProvider") === "tavily") rows.push(secretRow("Tavily API Key", { arg: "Search" }), clearKeyRow({ arg: "Search" }, "search"));
 		const summary = view.config.search;
-		const note = val("SearchProvider") === "tavily" ? (summary?.error || "启用后，模型会按问题需要搜索网页，并在回答中附上来源链接。") : "关闭时不会发起联网搜索请求。";
-		return group("联网搜索", rows, note, "需要 Tavily API Key。搜索配额和费用按 Tavily 套餐计算。");
+		const note = val("SearchProvider") === "tavily" ? (summary?.error || `当前使用 ${summary?.label || item?.label} · ${summary?.model || val("SearchModel") || item?.model} 整理结果；Tavily 负责检索网页。`) : "关闭时不会发起联网搜索请求。";
+		return group("联网搜索", rows, note, custom ? "搜索整理模型可单独选择；密钥和地址按服务商共用。" : customFeatureModels() ? "开启独立选择后可指定整理模型；否则跟随主对话模型。Tavily 负责检索网页。" : "搜索整理跟随主对话模型。Tavily 负责检索网页。");
 	};
 
 	// ---------- 提示词页 ----------
@@ -764,13 +799,13 @@ export function client(boot) {
 	/** 页面 → 里面的卡片（id 就是 renderOne 用的名字） */
 	const PAGES = [
 		{ id: "overview", label: "概览", glyph: "home", cards: ["hero", "stats", "takeover", "history"] },
-		{ id: "models", label: "模型", glyph: "cpu", cards: ["model", "vision", "search", "test", "image"] },
+		{ id: "models", label: "模型", glyph: "cpu", cards: ["model", "image", "feature-models", "vision", "search", "test"] },
 		{ id: "prompts", label: "提示词", glyph: "text", cards: ["prompt:SystemPrompt", "prompt:ComposePrompt", "prompt:VisionPrompt"] },
 		{ id: "features", label: "接管", glyph: "toggle", cards: ["intro", "feature:vision", "feature:compose", "feature:chat", "feature:account"] },
 		{ id: "settings", label: "设置", glyph: "sliders", cards: ["look", "general", "maintenance", "about"] },
 	];
 
-	const BUILDERS = { hero: heroCard, stats: statsCard, takeover: takeoverCard, history: historyCard, model: modelCard, vision: visionCard, search: searchCard, test: testCard, image: imageCard, intro: introCard, look: lookCard, general: generalCard, maintenance: maintenanceCard, about: aboutCard };
+	const BUILDERS = { hero: heroCard, stats: statsCard, takeover: takeoverCard, history: historyCard, model: modelCard, "feature-models": featureModelsCard, vision: visionCard, search: searchCard, test: testCard, image: imageCard, intro: introCard, look: lookCard, general: generalCard, maintenance: maintenanceCard, about: aboutCard };
 
 	/** 按 id 生成一张卡片 */
 	const build = id => {
@@ -1016,7 +1051,7 @@ export function client(boot) {
 	 * 选对话模型时，名字看起来不是对话的（嵌入、语音、画图……）默认藏起来，列表最后有一行可以展开。
 	 */
 	async function pickModel(target) {
-		const name = target === "image" ? "ImageModel" : target === "vision" ? "VisionModel" : modelName(provider());
+		const name = target === "image" ? "ImageModel" : target === "vision" ? "VisionModel" : target === "search" ? "SearchModel" : modelName(provider());
 		const sheet = { target, query: "", models: [], hidden: [], showAll: false };
 		ui.sheet = sheet;
 		const items = h("div", { class: "list boxed" });
@@ -1050,7 +1085,7 @@ export function client(boot) {
 								onclick: () => {
 									edit(name, id);
 									closeSheet();
-									renderOne(target === "image" ? "image" : target === "vision" ? "vision" : "model");
+									renderOne(target === "image" ? "image" : target === "vision" ? "vision" : target === "search" ? "search" : "model");
 								},
 							},
 							id,

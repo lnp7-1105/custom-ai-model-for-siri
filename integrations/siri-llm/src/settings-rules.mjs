@@ -93,6 +93,12 @@ const RULES = {
 		const name = resolveProviderName(value);
 		return name || parseProviderId(value) ? ok(name || value) : fail(`不认识的视觉服务商：${value}`);
 	},
+	SearchModelProvider: raw => {
+		const value = raw.trim().toLowerCase();
+		if (!value || value === "same") return ok(value || "same");
+		const name = resolveProviderName(value);
+		return name || parseProviderId(value) ? ok(name || value) : fail(`不认识的搜索模型服务商：${value}`);
+	},
 	SearchProvider: raw => {
 		const value = raw.trim().toLowerCase() || "off";
 		return ["off", "tavily"].includes(value) ? ok(value) : fail("联网搜索目前支持 off 或 tavily。" );
@@ -147,7 +153,11 @@ RULES.ComposePrompt = raw => {
 	return out.error ? fail(out.error.replace("系统提示词", "创作提示词")) : out;
 };
 RULES.VisionModel = model("视觉模型名称");
+RULES.SearchModel = model("搜索模型名称");
 RULES.SearchKey = secret("Tavily API Key");
+RULES.VisionCustomModel = toggle;
+RULES.SearchCustomModel = toggle;
+RULES.CustomFeatureModels = toggle;
 // 视觉智能提示词也一样
 RULES.VisionPrompt = raw => {
 	const out = RULES.SystemPrompt(raw);

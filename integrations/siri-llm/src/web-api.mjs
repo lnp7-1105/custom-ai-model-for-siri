@@ -3,7 +3,7 @@ import { ARGUMENTS } from "./arguments.mjs";
 import { cachedBalance, getBalance, supportsBalance } from "./balance.mjs";
 import { bytesToBase64 } from "./bytes.mjs";
 import { DEFAULT_COMPOSE_PROMPT } from "./compose.mjs";
-import { TIMEOUT, defaultSystemPrompt, maskKey, resolveConfig, resolveImageConfig, resolveVisionConfig } from "./config.mjs";
+import { TIMEOUT, defaultSystemPrompt, maskKey, resolveConfig, resolveImageConfig, resolveSearchModelConfig, resolveVisionConfig } from "./config.mjs";
 import { USER_AGENT } from "./constants.mjs";
 import { CUSTOM_FIELDS, FORMATS, MAX_CUSTOM, TEMPLATES, customName, parseIds, parseProviderId } from "./custom.mjs";
 import { describeFeatures } from "./features.mjs";
@@ -72,7 +72,7 @@ function summarize(cfg, image) {
 		label: cfg.label,
 		model: cfg.model,
 		vision: cfg.visionConfig ? (cfg.visionConfig.ok ? { ok: true, capable: cfg.visionConfig.vision, label: cfg.visionConfig.label, model: cfg.visionConfig.model, ...(!cfg.visionConfig.vision && { error: "所选模型不支持图片输入。" }) } : { ok: false, error: plain(cfg.visionConfig.error) }) : null,
-		search: cfg.search ? { ok: cfg.search.ok, provider: cfg.search.provider, error: cfg.search.error ? plain(cfg.search.error) : undefined } : null,
+		search: cfg.search ? { ok: cfg.search.ok, provider: cfg.search.provider, label: cfg.search.modelConfig?.label, model: cfg.search.modelConfig?.model, error: cfg.search.error ? plain(cfg.search.error) : undefined } : null,
 		image: image === null ? null : image.ok ? { ok: true, label: image.label, model: image.model } : { ok: false, error: plain(image.error) },
 	};
 }
@@ -100,6 +100,7 @@ export function buildView() {
 	// 别名和大小写规范成面板里下拉选项的写法
 	values.Provider = resolveProviderName(args.Provider || DEFAULT_PROVIDER) ?? values.Provider;
 	if (values.VisionProvider !== "same") values.VisionProvider = resolveProviderName(args.VisionProvider || "same") ?? values.VisionProvider;
+	if (values.SearchModelProvider !== "same") values.SearchModelProvider = resolveProviderName(args.SearchModelProvider || "same") ?? values.SearchModelProvider;
 	values.ImageProvider = resolveProviderName(args.ImageProvider ?? "") ?? values.ImageProvider;
 	const format = String(values.RelayFormat ?? "").toLowerCase();
 	values.RelayFormat = format === "claude" ? "anthropic" : format || "openai";
@@ -178,16 +179,22 @@ function draftArgs(values) {
  */
 function withPlaceholderModels(args) {
 	const patch = {};
+	const placeholderProviderModel = (id, override) => {
+		const customId = id && parseProviderId(id);
+		if (customId && !override && !args[customName(customId, "Model")]) patch[customName(customId, "Model")] = "-";
+		else if (id === "relay" && !override && !args.RelayModel) patch.RelayModel = "-";
+	};
 	const chat = resolveProviderName(args.Provider || DEFAULT_PROVIDER);
 	const customId = chat && parseProviderId(chat);
-	if (customId) {
-		if (!args[customName(customId, "Model")]) patch[customName(customId, "Model")] = "-";
-	} else if (chat && !PROVIDERS[chat].model && !args[`${PROVIDERS[chat].arg}Model`]) patch[`${PROVIDERS[chat].arg}Model`] = "-";
+	if (customId) placeholderProviderModel(chat, "");
+	else if (chat && !PROVIDERS[chat].model && !args[`${PROVIDERS[chat].arg}Model`]) patch[`${PROVIDERS[chat].arg}Model`] = "-";
 	const image = resolveProviderName(args.ImageProvider ?? "");
 	const imageDefault = image && !parseProviderId(image) ? PROVIDERS[image].image?.model : "";
 	if (image && !imageDefault && !args.ImageModel) patch.ImageModel = "-";
 	const vision = (args.VisionProvider || "same") === "same" ? chat : resolveProviderName(args.VisionProvider);
-	if (vision === "relay" && !args.RelayModel && !args.VisionModel) patch.RelayModel = "-";
+	placeholderProviderModel(vision, args.VisionModel);
+	const searchModel = (args.SearchModelProvider || "same") === "same" ? chat : resolveProviderName(args.SearchModelProvider);
+	placeholderProviderModel(searchModel, args.SearchModel);
 	return { ...args, ...patch };
 }
 
@@ -235,6 +242,9 @@ async function models({ values, target }) {
 		source = { ...image, format: "openai", ...(args.Policy && { policy: args.Policy }) };
 	} else if (target === "vision") {
 		source = resolveVisionConfig(args);
+		if (!source.ok) return { ok: false, error: plain(source.error) };
+	} else if (target === "search") {
+		source = resolveSearchModelConfig(args);
 		if (!source.ok) return { ok: false, error: plain(source.error) };
 	} else {
 		source = resolveConfig(args);

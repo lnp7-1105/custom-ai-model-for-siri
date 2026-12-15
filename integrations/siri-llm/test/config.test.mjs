@@ -223,3 +223,42 @@ test("视觉智能提示词：不填用内置的，填了用填的；和对话�
 	const other = resolveConfig({ GrokKey: "k", SystemPrompt: "S", ComposePrompt: "C" });
 	assert.equal(other.visionPrompt, DEFAULT_VISION_PROMPT);
 });
+
+test("识图和搜索整理模型默认跟随对话；打开单独选择后才使用各自服务商和模型", () => {
+	const shared = resolveConfig({
+		Provider: "deepseek",
+		DeepSeekKey: "ds-key",
+		DeepSeekModel: "deepseek-flash",
+		CustomFeatureModels: "0",
+		VisionCustomModel: "0",
+		VisionProvider: "gemini",
+		VisionModel: "legacy-vision-model",
+		SearchCustomModel: "0",
+		SearchModelProvider: "gemini",
+		SearchModel: "legacy-search-model",
+		SearchProvider: "tavily",
+		SearchKey: "tv-key",
+	});
+	assert.deepEqual([shared.visionConfig.provider, shared.visionConfig.model], ["deepseek", "deepseek-flash"]);
+	assert.deepEqual([shared.search.modelConfig.provider, shared.search.modelConfig.model], ["deepseek", "deepseek-flash"]);
+
+	const custom = resolveConfig({
+		Provider: "deepseek",
+		DeepSeekKey: "ds-key",
+		CustomFeatureModels: "1",
+		VisionCustomModel: "1",
+		VisionProvider: "gemini",
+		GeminiKey: "gm-key",
+		VisionModel: "gemini-vision",
+		SearchCustomModel: "1",
+		SearchModelProvider: "gemini",
+		SearchModel: "gemini-search",
+		SearchProvider: "tavily",
+		SearchKey: "tv-key",
+	});
+	assert.deepEqual([custom.visionConfig.provider, custom.visionConfig.model, custom.visionConfig.key], ["gemini", "gemini-vision", "gm-key"]);
+	assert.deepEqual([custom.search.modelConfig.provider, custom.search.modelConfig.model, custom.search.modelConfig.key], ["gemini", "gemini-search", "gm-key"]);
+
+	const masterOff = resolveConfig({ Provider: "deepseek", DeepSeekKey: "ds-key", DeepSeekModel: "deepseek-flash", CustomFeatureModels: "0", VisionCustomModel: "1", VisionProvider: "gemini", VisionModel: "ignored", SearchProvider: "tavily", SearchKey: "tv-key", SearchCustomModel: "1", SearchModelProvider: "gemini", SearchModel: "ignored" });
+	assert.deepEqual([masterOff.visionConfig.provider, masterOff.visionConfig.model, masterOff.search.modelConfig.provider, masterOff.search.modelConfig.model], ["deepseek", "deepseek-flash", "deepseek", "deepseek-flash"]);
+});
