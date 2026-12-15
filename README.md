@@ -1,6 +1,6 @@
 # Siri 大模型 · Loon 专版
 
-把 Siri 的问答改用你自己的大模型。支持联网搜索、视觉识别、画图、写作工具「撰写」和设置页账号名。视觉和写作默认跟随主对话模型，可在高级设置中单独指定；搜索结果固定由主模型整理。支持 Grok、Claude、GPT、Gemini、DeepSeek 和 OpenAI 兼容中转。
+让 Siri 使用你自己的大模型，支持对话、生图、视觉识别、写作工具「撰写」、联网搜索和设置页账号名。支持 Grok、Claude、GPT、Gemini、DeepSeek，以及 OpenAI 兼容中转。
 
 ## 安装
 
@@ -28,24 +28,19 @@ yabuli-sh-prod.oss-cn-shanghai.aliyuncs.com
 
 ### 3. 配置模型
 
-打开插件参数，先选 `Provider`，填写 `APIKey`。按需填写 `ChatModel`，留空使用服务商默认模型。API Key 在对应服务商的开发者平台创建，网页订阅账号通常不能代替 API Key。选择 `relay` 时还要在高级设置填写 `RelayURL` 和接口格式，并用 `ChatModel` 填中转模型名。
+打开 Loon 插件参数，选择 `Provider`，填写 `APIKey`。`ChatModel` 可留空以使用服务商默认模型。API Key 需在对应服务商的开发者平台创建，网页订阅账号通常不能代替 API Key。使用 `relay` 时，在高级设置项中填写 `RelayURL`、`RelayFormat`，并在 `ChatModel` 中填写中转模型名。
 
 ### 4. 试用
 
-打开 Siri，问一个普通问题。成功后再按需启用其他功能：
+先用 Siri 发起普通对话。插件默认接管对话、写作、视觉识别和账号名。生图默认关闭，在 `ImageProvider` 选择服务商启用，选 `same` 可沿用对话服务商。联网搜索默认关闭，在高级设置项中选择 Tavily 并填写 `SearchKey`；搜索结果由主对话模型整理。
 
-- 生图在 `ImageProvider` 中按需开启，选择 `same` 可沿用对话服务商
-- 写作工具「撰写」由 `EnableCompose` 控制
-- 视觉识别由 `EnableVision` 控制，所选模型需要支持图片输入
-- 视觉和写作默认跟随对话模型，高级设置可单独指定
-- 联网搜索在高级设置中选择 Tavily，搜索结果固定由对话模型整理
-- 设置页账号名由 `EnableAccount` 控制
+视觉与写作默认跟随主对话模型。需要单独选择服务商、模型或密钥时，在相应的高级设置项中填写。视觉模型需要支持图片输入。将 `EnableChat`、`EnableCompose`、`EnableVision` 或 `EnableAccount` 设为 `0`，可将对应功能交回千问。
 
-默认情况下这些功能均启用。对应插件参数设为 `0` 可以把该功能交回千问。
+Loon 插件参数没有可折叠的分组功能。常用的对话和生图参数排在前面，其余参数连续排列并以「高级设置」标识。
 
 ## 设置面板
 
-插件启用且 MITM 工作后，在 iOS 设置 → 千问 → 反馈与申诉打开网页设置页，可查看状态、测试连接和管理运行记录。主模型及高级功能模型在 Loon 插件参数中配置。
+插件启用且 MITM 工作后，在 iOS 设置 → 千问 → 反馈与申诉打开网页设置页，可查看状态、测试连接和管理运行记录。模型和密钥在 Loon 插件参数中配置。
 
 ## 常见问题
 
