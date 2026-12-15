@@ -2,11 +2,10 @@
 
 ## 安装
 
-1. 在 Loon 中启用 HTTPS 解密，为 `prod-yabuli.qianwen.com`、`oauth2-open.qianwen.com` 和 `yabuli-sh-prod.oss-cn-shanghai.aliyuncs.com` 开启 MITM，并在系统中信任证书。
-2. 将 `Siri.LLM.lpx` 和构建生成的 `dist/` 文件托管到自己的仓库或静态文件服务。
-3. 按根目录 README 的方法设置 `SCRIPT_BASE` 并运行构建。
-4. 在 Loon 插件中用 `Siri.LLM.lpx` 的 raw URL 安装，启用插件并填写插件参数。
-5. 在 iOS 设置 → 千问 → 反馈与申诉可打开网页设置页。该入口由插件拦截并跳转至本地设置页面。
+1. 在 Loon 中安装 HTTPS 解密证书并在 iOS 系统中信任。
+2. 启用 `prod-yabuli.qianwen.com`、`oauth2-open.qianwen.com` 和 `yabuli-sh-prod.oss-cn-shanghai.aliyuncs.com` 的 MITM。
+3. 按仓库首页的安装说明，通过远程链接添加 `Siri.LLM.lpx`，启用插件并填写插件参数。
+4. 在 iOS 设置 → 千问 → 反馈与申诉可打开网页设置页。该入口由插件拦截并跳转至本地设置页面。
 
 ## 快速配置
 
