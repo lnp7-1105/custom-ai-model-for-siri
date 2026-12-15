@@ -33,6 +33,10 @@ export const ARGUMENTS = [
 	{ name: "RelayKey", value: "", desc: ["[中转] 密钥", "自己搭的中转不需要密钥时可以留空。"] },
 	{ name: "RelayModel", value: "", desc: ["[中转] 模型名称", "按中转给的名称填写，必填。"] },
 	{ name: "RelayFormat", value: "openai", options: ["openai", "anthropic"], desc: ["[中转] 接口格式", "    ├ openai: OpenAI 格式（绝大多数中转）", "    └ anthropic: Claude 格式", "不确定就保持 openai。"] },
+	{ name: "VisionProvider", value: "same", options: ["same", ...Object.keys(PROVIDERS)], desc: ["[视觉智能] 使用哪一家模型", "same: 跟随对话模型；也可以单独选择已配置密钥的服务商。"] },
+	{ name: "VisionModel", value: "", desc: ["[视觉智能] 独立模型名称", "留空使用所选服务商的默认模型。密钥沿用对应服务商的 Key。"] },
+	{ name: "SearchProvider", value: "off", options: ["off", "tavily"], desc: ["[联网搜索] 搜索服务", "选择 tavily 后填写 SearchKey，支持联网搜索的问题会调用 Tavily。"] },
+	{ name: "SearchKey", value: "", desc: ["[联网搜索] Tavily API Key", "在 Tavily 控制台创建。留空并关闭 SearchProvider 时不启用搜索。"] },
 	{
 		name: "ImageProvider",
 		value: "",

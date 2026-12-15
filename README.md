@@ -1,6 +1,6 @@
 # Siri 大模型 · Loon 专版
 
-把 Siri 的问答改用你自己的大模型。支持画图、写作工具「撰写」、视觉识别和设置页账号名。支持 Grok、Claude、GPT、Gemini、DeepSeek、OpenAI 兼容中转及自定义服务商。
+把 Siri 的问答改用你自己的大模型。支持联网搜索、单独选择视觉识别模型、画图、写作工具「撰写」和设置页账号名。支持 Grok、Claude、GPT、Gemini、DeepSeek、OpenAI 兼容中转及自定义服务商。
 
 ## 安装
 
@@ -45,6 +45,8 @@ API Key 在对应服务商的开发者平台创建。ChatGPT、Claude 等网页�
 - 画图需要填写 `ImageProvider`，对话模型也需要支持工具调用
 - 写作工具「撰写」由 `EnableCompose` 控制
 - 视觉识别由 `EnableVision` 控制，所选模型需要支持图片输入
+- 视觉识别模型可在网页设置页单独选服务商和模型，密钥沿用对应服务商的 Key
+- 联网搜索在网页设置页选择 Tavily 并填写 Tavily API Key，模型会按问题需要调用搜索
 - 设置页账号名由 `EnableAccount` 控制
 
 默认情况下这些功能均启用。对应插件参数设为 `0` 可以把该功能交回千问。

@@ -19,12 +19,14 @@
 | `EnableChat` | 接管 Siri 对话，`1` 开启，`0` 交回千问 |
 | `EnableCompose` | 接管写作工具里的「撰写」 |
 | `EnableVision` | 接管视觉识别，所选模型必须支持图片输入 |
+| `VisionProvider`、`VisionModel` | 视觉识别可选独立服务商和模型；`same` 跟随对话模型，密钥使用对应服务商的 Key |
+| `SearchProvider`、`SearchKey` | 选择 `tavily` 并填入 Tavily API Key 后，模型可按需联网搜索 |
 | `ImageProvider` | 画图服务商，留空时关闭画图 |
 | `Timeout` | 请求等待时间，范围 10 到 110 秒 |
 | `Policy` | 请求模型时使用的 Loon 策略组名称，留空则由规则选择 |
 | `LogLevel` | 日志等级，默认 `WARN` |
 
-密钥需使用 API 开发者密钥，网页产品订阅登录通常不能代替 API 密钥。更多模型、自定义服务商、提示词和功能开关见[完整使用说明](USAGE.md)。
+密钥需使用 API 开发者密钥，网页产品订阅登录通常不能代替 API 密钥。设置页「模型」标签中也可以分别配置视觉识别模型和联网搜索。更多模型、自定义服务商、提示词和功能开关见[完整使用说明](USAGE.md)。
 
 ## 常见问题
 

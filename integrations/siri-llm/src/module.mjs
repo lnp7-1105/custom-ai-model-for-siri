@@ -18,7 +18,7 @@ const HOOKS = [
 	{ name: "web", pattern: PATTERNS.web, body: 262144, timeout: 70, wait: true, tag: "设置面板" },
 ];
 
-const WHAT = "把 Siri 的通用问答和画图改成用你自己的大模型，写作工具和视觉智能也一并接管，每一项都能单独开关。";
+const WHAT = "把 Siri 的通用问答和画图改成用你自己的大模型，支持联网搜索、视觉模型单独选择，并接管写作工具和视觉智能。";
 const MODELS = "支持 Grok / Claude / GPT / Gemini / DeepSeek 和 OpenAI 兼容中转，设置面板里还能添加自己的服务商。";
 
 /** 脚本的地址：给了前缀就是网址，没给就是文件名（和模块放在同一个目录里用） */

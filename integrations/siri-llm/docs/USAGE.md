@@ -59,6 +59,8 @@ Surge、Loon、Quantumult X、Stash 通用：把 Siri 的通用问答和画图�
 | `DeepSeekKey`、`DeepSeekModel` | DeepSeek 的密钥和模型名 |
 | `RelayURL`、`RelayKey`、`RelayModel`、`RelayFormat` | 普通中转：地址、密钥、模型名、格式（`openai` 或 `anthropic`） |
 | `ImageProvider`、`ImageModel` | 用哪一家画图（`grok` / `openai` / `gemini` / `relay`，留空表示不画图）和模型名 |
+| `VisionProvider`、`VisionModel` | 视觉识别单独使用的服务商和模型；`same` 跟随对话模型，密钥沿用对应服务商的 Key |
+| `SearchProvider`、`SearchKey` | 联网搜索服务。选择 `tavily` 并填写 Tavily API Key 后，模型可按需搜索网页 |
 | `SystemPrompt` | 系统提示词，留空用内置的 |
 | `ComposePrompt` | 创作（写作工具里的「撰写」）的提示词，留空用内置的 |
 | `VisionPrompt` | 视觉智能（相机识图）的提示词，留空用内置的 |
@@ -135,6 +137,14 @@ Surge、Loon、Quantumult X、Stash 通用：把 Siri 的通用问答和画图�
 - 默认全部打开。参数填 `0` 才算关闭，留空或填别的都当成打开。
 - 关掉的功能，请求原样交给千问，不弹通知（这是你自己的选择）。设置面板的「最近请求」里会记一条「放行」，「数据」里也会累计放行的次数。
 - 在[设置面板](#设置面板)的「接管」页里改最方便：每一项都写明做什么、打开和关闭各会怎样、靠什么认出来，当前状态那一句会高亮。
+
+## 视觉识别单独选模型
+
+在设置面板「模型」页的「视觉识别模型」卡片中选择服务商并填写模型名。选择「和对话模型相同」时沿用 Siri 对话的服务商和模型；单独选择时只改变相机视觉识别。密钥沿用所选服务商对应的 Key。自定义服务商也可以选择，但必须支持图片输入。
+
+## 联网搜索
+
+在「模型」页的「联网搜索」卡片选择 Tavily 并填入 Tavily API Key。模型在用户明确要求搜索或需要最新资料时可以调用搜索，程序会把最多五条网页标题、链接和摘要交给模型整理回答。网页内容按不可信资料处理，答案会附来源网址。Tavily 的额度和费用由 Tavily 账号决定。关闭搜索或未配置时，不会向 Tavily 发请求。
 
 ## 画图
 
